@@ -22,6 +22,7 @@ Kein Build-Schritt: `public/` wird so veröffentlicht, wie es ist. Erstellt von 
 6. Benutzerdefinierte Domains → `djjoma.com` und `www.djjoma.com` hinzufügen
 
 ## Vor dem Livegang
+- In `public/_headers` die Zeile `X-Robots-Tag: noindex` löschen, damit Google die Seite findet
 - Impressum und Datenschutz mit JOMAs Angaben füllen (alle gelben `[…]`-Stellen) und prüfen lassen
 - Domain ist `djjoma.com`. Ändert sie sich: in `public/index.html` (canonical, og:image),
   `public/robots.txt` und `public/sitemap.xml` anpassen
