@@ -241,7 +241,8 @@ export function initBooth(section, opts = {}) {
   }
 
   /* ---------- Laser ---------- */
-  const lasers = new Group(); lasers.position.set(0, 3.2, -2.45); scene.add(lasers);
+  const lasers = new Group(); lasers.position.set(0, 0.55 + WALL_H + 0.04, -2.5); scene.add(lasers); // Austritt an der Oberkante der LED-Wand
+  lasers.add(at(new Mesh(new BoxGeometry(0.5, 0.08, 0.12), new MeshStandardMaterial({ color: "#111", roughness: 0.6 })), 0, 0, -0.04));
   const lgeo = new CylinderGeometry(0.005, 0.018, 24, 6, 1, true); lgeo.translate(0, 12, 0); lgeo.rotateX(Math.PI / 2);
   const laserList = [];
   for (let i = 0; i < (mobile ? 10 : 16); i++) {
@@ -495,7 +496,7 @@ export function initBooth(section, opts = {}) {
     const lOn = (stepIdx >= 2 ? 1 : stepIdx === 0 ? 0.5 : 0.25) * (1 - close * 0.9);
     laserList.forEach((l, n) => {
       const a = (n / (laserList.length - 1) - 0.5) * 1.5;
-      l.rotation.set(-0.12 + Math.sin(t * 1.3 + n * 0.4) * 0.12, a + Math.sin(t * 0.8) * 0.25, 0);
+      l.rotation.set(0.24 + Math.sin(t * 1.3 + n * 0.4) * 0.1, a + Math.sin(t * 0.8) * 0.25, 0);
       l.material.color.copy(n % 3 === 0 ? tmp.set("#ffffff") : curColor); l.material.opacity = (0.22 + kick * 0.45) * lOn;
     });
     // Crowd hüpft im Takt
