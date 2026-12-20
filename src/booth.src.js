@@ -1,41 +1,47 @@
 /*
  * DJ JOMA – 3D-Szene „Am Pult“
- * Ein DJ-Pult mit zwei Decks und Mixer, Boxen, Moving Heads, Lasern, LED-Wand und Crowd.
+ * Pult mit zwei Decks und Mixer in echten Proportionen, DJ JOMA als animierte Figur mit seinem Kopf
+ * aus dem Presskit, LED-Wand mit dem Presskit-Motiv, Boxen, Moving Heads, Laser, Crowd aus
+ * menschlichen Silhouetten (ohne Gesicht) und ein Partner-Schild von idB.
  * Die Kamera fährt beim Scrollen durch fünf Einstellungen (Intro, Latin, Afro, Dancehall, Finale).
  *
  * Bauen:  npm install && npm run build   →  public/js/booth.js
- * Die Seite lädt public/js/booth.js erst, wenn der Abschnitt #pult in die Nähe kommt.
+ * Dateien, die die Szene nachlädt (relativ zur Seite): models/dj.glb, models/crowd.glb,
+ * img/ci/head.webp, img/ci/wall.jpg, img/ci/logo-yellow.png, img/idb-logo.svg
+ * Figur: Mixamo „X Bot“ (aus den three.js-Beispielen), Animationen entfernt, Bewegung hier im Code.
  */
 import {
   WebGLRenderer, Scene, PerspectiveCamera, Color, FogExp2, Group, Mesh, InstancedMesh, Object3D, Points,
-  BufferGeometry, BufferAttribute, BoxGeometry, CylinderGeometry, SphereGeometry, TorusGeometry, ConeGeometry,
-  PlaneGeometry, MeshStandardMaterial, MeshBasicMaterial, PointsMaterial, CanvasTexture, AmbientLight,
-  HemisphereLight, PointLight, SpotLight, AdditiveBlending, DoubleSide, SRGBColorSpace, ACESFilmicToneMapping,
-  RepeatWrapping, Vector2, Vector3, MathUtils, WebGLRenderTarget, HalfFloatType,
+  BufferGeometry, BufferAttribute, BoxGeometry, CylinderGeometry, TorusGeometry, ConeGeometry, PlaneGeometry,
+  MeshStandardMaterial, MeshBasicMaterial, PointsMaterial, CanvasTexture, AmbientLight, HemisphereLight,
+  PointLight, SpotLight, AdditiveBlending, DoubleSide, SRGBColorSpace, ACESFilmicToneMapping, RepeatWrapping,
+  Vector2, Vector3, Quaternion, MathUtils, WebGLRenderTarget, HalfFloatType, Sprite, SpriteMaterial, TextureLoader, Box3,
 } from "three";
 import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer.js";
 import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
 import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
+import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 
-/* ---------- Farben und Ablauf ---------- */
-const MINT = new Color("#a9e4d7");
-// Pro Abschnitt: Lichtfarbe und Tempo (BPM)
+/* ---------- CI-Farben und Ablauf ---------- */
+const YEL = new Color("#e4d818");
 const STEPS = [
-  { c: new Color("#a9e4d7"), bpm: 100 }, // Intro
-  { c: new Color("#ff8a3d"), bpm: 95 },  // Latin
-  { c: new Color("#2fe08a"), bpm: 106 }, // Afro
-  { c: new Color("#f4e11c"), bpm: 100 }, // Dancehall
-  { c: new Color("#bff3e6"), bpm: 104 }, // Finale
+  { c: new Color("#e4d818"), bpm: 100 }, // Intro
+  { c: new Color("#ff7a2e"), bpm: 95 },  // Latin
+  { c: new Color("#34e07c"), bpm: 106 }, // Afro
+  { c: new Color("#e4d818"), bpm: 100 }, // Dancehall
+  { c: new Color("#fff3a6"), bpm: 104 }, // Finale
 ];
-// Kamera: Position und Blickpunkt je Abschnitt (DJ steht bei -z, Publikum bei +z)
+// Kamera je Abschnitt. Das Publikum steht bei +z, der DJ bei z ≈ -0.62 und schaut nach +z.
 const SHOTS = [
-  { p: [0, 3.5, 11.5], t: [0, 1.6, 0] },
-  { p: [-3.9, 3.0, -2.9], t: [-2.3, 1.0, 0.1] },
-  { p: [0.25, 4.4, -2.1], t: [0, 0.95, 0.2] },
-  { p: [4.1, 1.75, -2.3], t: [2.3, 1.05, 0.1] },
-  { p: [0, 4.2, 14], t: [0, 2.3, 0] },
+  { p: [0, 2.5, 9.6], t: [0, 2.0, -0.6] },
+  { p: [-1.45, 1.72, 1.7], t: [-0.32, 1.22, -0.35] },
+  { p: [0.12, 2.05, 1.75], t: [0, 1.22, -0.3] },
+  { p: [1.5, 1.38, 1.55], t: [0.28, 1.32, -0.45] },
+  { p: [0, 3.3, 12.8], t: [0, 2.2, -0.6] },
 ];
+const DJ_Z = -0.62;
 
 export function initBooth(section, opts = {}) {
   const canvas = section.querySelector("canvas");
@@ -54,179 +60,316 @@ export function initBooth(section, opts = {}) {
   renderer.toneMappingExposure = 1.05;
 
   const scene = new Scene();
-  scene.background = new Color("#0a1716");
-  scene.fog = new FogExp2("#0a1716", 0.045);
-  const cam = new PerspectiveCamera(42, 1, 0.1, 120);
+  scene.background = new Color("#0b0c0c");
+  scene.fog = new FogExp2("#0b0c0c", 0.05);
+  const cam = new PerspectiveCamera(42, 1, 0.05, 120);
+  const texLoader = new TextureLoader();
 
   /* ---------- Licht ---------- */
-  scene.add(new AmbientLight("#9fd8cc", 0.35));
-  scene.add(new HemisphereLight("#cfeee7", "#0a1716", 0.45));
-  const key = new SpotLight("#ffffff", 60, 18, Math.PI / 6, 0.6, 1.4);
-  key.position.set(0, 6.5, 2.5); key.target.position.set(0, 1, 0);
+  scene.add(new AmbientLight("#ffffff", 0.32));
+  scene.add(new HemisphereLight("#fffbe0", "#0b0c0c", 0.5));
+  const key = new SpotLight("#ffffff", 40, 12, Math.PI / 5, 0.6, 1.3);
+  key.position.set(0, 4.2, 2.2); key.target.position.set(0, 1.3, DJ_Z);
   scene.add(key, key.target);
-  const wash = new PointLight(MINT.clone(), 25, 14, 1.6); wash.position.set(0, 3.2, -2.2); scene.add(wash);
-  const front = new PointLight("#ffffff", 14, 12, 1.6); front.position.set(0, 2.4, 4.5); scene.add(front);
+  const wash = new PointLight(YEL.clone(), 14, 10, 1.6); wash.position.set(0, 2.6, -1.8); scene.add(wash);
+  const front = new PointLight("#ffffff", 10, 9, 1.6); front.position.set(0, 2.0, 3.2); scene.add(front);
 
   /* ---------- Materialien ---------- */
-  const mBody = new MeshStandardMaterial({ color: "#0f1c1c", metalness: 0.55, roughness: 0.45 });
-  const mTop = new MeshStandardMaterial({ color: "#1b2b2b", metalness: 0.5, roughness: 0.35 });
-  const mMetal = new MeshStandardMaterial({ color: "#8fa6a3", metalness: 0.9, roughness: 0.25 });
-  const mKnob = new MeshStandardMaterial({ color: "#d7e6e3", metalness: 0.3, roughness: 0.4 });
-  const mBlack = new MeshStandardMaterial({ color: "#050909", metalness: 0.2, roughness: 0.8 });
+  const mBody = new MeshStandardMaterial({ color: "#121313", metalness: 0.5, roughness: 0.5 });
+  const mTop = new MeshStandardMaterial({ color: "#1e2020", metalness: 0.45, roughness: 0.35 });
+  const mMetal = new MeshStandardMaterial({ color: "#9aa0a0", metalness: 0.9, roughness: 0.25 });
+  const mKnob = new MeshStandardMaterial({ color: "#e8e8e4", metalness: 0.3, roughness: 0.4 });
+  const mBlack = new MeshStandardMaterial({ color: "#060707", metalness: 0.2, roughness: 0.8 });
   const glow = (c) => new MeshBasicMaterial({ color: c, toneMapped: false });
   const accentMats = []; // Materialien, die die Abschnittsfarbe übernehmen
-  const accent = (strength = 1) => { const m = glow(MINT.clone().multiplyScalar(strength)); m.userData.k = strength; accentMats.push(m); return m; };
-
+  const accent = (strength = 1) => { const m = glow(YEL.clone().multiplyScalar(strength)); m.userData.k = strength; accentMats.push(m); return m; };
   const at = (m, x, y, z) => { m.position.set(x, y, z); return m; };
-  const tex = (w, h, draw) => { const c = document.createElement("canvas"); c.width = w; c.height = h; draw(c.getContext("2d"), w, h); const t = new CanvasTexture(c); t.colorSpace = SRGBColorSpace; t.anisotropy = 4; return t; };
+  const canvasTex = (w, h, draw) => { const c = document.createElement("canvas"); c.width = w; c.height = h; draw(c.getContext("2d"), w, h); const t = new CanvasTexture(c); t.colorSpace = SRGBColorSpace; t.anisotropy = 4; return t; };
+  const loadImg = (src) => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; });
 
-  /* ---------- Pult ---------- */
+  /* ---------- Pult in echten Proportionen ---------- */
   const rig = new Group(); scene.add(rig);
-  const booth = new Mesh(new BoxGeometry(8, 0.92, 2.8), mBody); booth.position.y = 0.46; rig.add(booth);
-  // Frontblende mit Schriftzug, leuchtet im Takt
-  const frontTex = tex(1024, 128, (g, w, h) => {
-    g.fillStyle = "#081211"; g.fillRect(0, 0, w, h);
-    g.strokeStyle = "rgba(169,228,215,.35)"; g.lineWidth = 2;
-    for (let x = 0; x < w; x += 16) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x + 40, h); g.stroke(); }
-    g.fillStyle = "#ffffff"; g.font = "900 64px Anton, Impact, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
-    g.fillText("DJ  JOMA", w / 2, h / 2 + 4);
-  });
+  rig.add(at(new Mesh(new BoxGeometry(2.8, 0.95, 0.85), mBody), 0, 0.475, 0));
+  // Frontblende: schwarz mit dem gelben „DJ JOMA“-Logo aus dem Presskit
+  const fc = document.createElement("canvas"); fc.width = 1024; fc.height = 330;
+  const frontTex = new CanvasTexture(fc); frontTex.colorSpace = SRGBColorSpace;
+  const drawFront = (logo) => {
+    const g = fc.getContext("2d"); g.fillStyle = "#070808"; g.fillRect(0, 0, fc.width, fc.height);
+    g.fillStyle = "rgba(228,216,24,.18)"; for (let x = -40; x < fc.width; x += 18) { g.beginPath(); g.moveTo(x, fc.height); g.lineTo(x + 60, 0); g.lineTo(x + 66, 0); g.lineTo(x + 6, fc.height); g.fill(); }
+    if (logo) { const h = 170, w = (logo.width / logo.height) * h; g.drawImage(logo, (fc.width - w) / 2, (fc.height - h) / 2, w, h); }
+    frontTex.needsUpdate = true;
+  };
+  drawFront(null);
+  loadImg("img/ci/logo-yellow.png").then(drawFront).catch(() => {});
   const frontMat = new MeshBasicMaterial({ map: frontTex, toneMapped: false });
-  const frontPanel = new Mesh(new PlaneGeometry(8, 0.9), frontMat); frontPanel.position.set(0, 0.46, 1.401); rig.add(frontPanel);
-  const strip = new Mesh(new BoxGeometry(8, 0.03, 0.03), accent(1.4)); strip.position.set(0, 0.9, 1.41); rig.add(strip);
-  const strip2 = strip.clone(); strip2.position.y = 0.03; rig.add(strip2);
+  rig.add(at(new Mesh(new PlaneGeometry(2.8, 0.9), frontMat), 0, 0.475, 0.426));
+  rig.add(at(new Mesh(new BoxGeometry(2.8, 0.018, 0.018), accent(1.5)), 0, 0.94, 0.43));
+  rig.add(at(new Mesh(new BoxGeometry(2.8, 0.018, 0.018), accent(1.2)), 0, 0.02, 0.43));
 
-  // Plattenteller-Beschriftung
-  const labelTex = tex(256, 256, (g, w) => {
-    const m = w / 2; g.fillStyle = "#0b1414"; g.fillRect(0, 0, w, w);
-    for (let r = 40; r < 126; r += 3) { g.strokeStyle = `rgba(255,255,255,${0.03 + (r % 9) * 0.006})`; g.beginPath(); g.arc(m, m, r, 0, 7); g.stroke(); }
-    g.fillStyle = "#a9e4d7"; g.beginPath(); g.arc(m, m, 38, 0, 7); g.fill();
-    g.fillStyle = "#0b1414"; g.font = "900 22px Anton, Impact, sans-serif"; g.textAlign = "center"; g.fillText("JOMA", m, m + 8);
-    g.fillStyle = "#ffffff"; g.fillRect(m - 2, 8, 4, 30); // Markierung, damit man das Drehen sieht
+  const labelTex = canvasTex(256, 256, (g, w) => {
+    const m = w / 2; g.fillStyle = "#0b0c0c"; g.fillRect(0, 0, w, w);
+    for (let r = 40; r < 126; r += 3) { g.strokeStyle = `rgba(255,255,255,${0.04 + (r % 9) * 0.006})`; g.beginPath(); g.arc(m, m, r, 0, 7); g.stroke(); }
+    g.fillStyle = "#e4d818"; g.beginPath(); g.arc(m, m, 46, 0, 7); g.fill();
+    g.fillStyle = "#0b0c0c"; g.font = "900 26px Impact, sans-serif"; g.textAlign = "center"; g.fillText("JOMA", m, m + 9);
+    g.fillStyle = "#ffffff"; g.fillRect(m - 3, 6, 6, 34);
   });
-  // Wellenform fürs Display
-  const waveTex = tex(1024, 128, (g, w, h) => {
-    g.fillStyle = "#03100e"; g.fillRect(0, 0, w, h);
-    for (let x = 0; x < w; x += 3) {
-      const v = Math.abs(Math.sin(x * 0.031) * Math.sin(x * 0.0071) + 0.35 * Math.sin(x * 0.19));
-      const bar = 8 + v * (h * 0.42); g.fillStyle = x % 96 < 3 ? "#ffffff" : "#a9e4d7"; g.fillRect(x, h / 2 - bar, 2, bar * 2);
-    }
+  const waveTex = canvasTex(512, 64, (g, w, h) => {
+    g.fillStyle = "#050606"; g.fillRect(0, 0, w, h);
+    for (let x = 0; x < w; x += 2) { const v = Math.abs(Math.sin(x * 0.05) * Math.sin(x * 0.013) + 0.3 * Math.sin(x * 0.3)); const b = 3 + v * h * 0.4; g.fillStyle = x % 64 < 2 ? "#fff" : "#e4d818"; g.fillRect(x, h / 2 - b, 1, b * 2); }
   });
   waveTex.wrapS = RepeatWrapping; waveTex.repeat.x = 0.5;
 
-  const jogs = [], ledRings = [], pitchKnobs = [], screens = [];
-  const makeDeck = (x) => {
+  const jogs = [], pitchKnobs = [], screens = [], plays = [];
+  const JOG = {};
+  const makeDeck = (x, side) => {
     const d = new Group(); d.position.set(x, 0, 0); rig.add(d);
-    d.add(at(new Mesh(new BoxGeometry(1.9, 0.14, 2.45), mTop), 0, 0.99, 0));
-    // Jogwheel
-    const jog = new Group(); jog.position.set(0, 1.07, -0.12); d.add(jog);
-    jog.add(new Mesh(new CylinderGeometry(0.72, 0.74, 0.05, 64), mMetal));
-    const plat = new Mesh(new CylinderGeometry(0.64, 0.64, 0.07, 64), [mBlack, new MeshBasicMaterial({ map: labelTex }), mBlack]);
-    plat.position.y = 0.01; jog.add(plat); jogs.push(plat);
-    const ring = new Mesh(new TorusGeometry(0.69, 0.014, 8, 96), accent(1.6)); ring.rotation.x = Math.PI / 2; ring.position.y = 0.035; jog.add(ring); ledRings.push(ring);
-    // Display (zum DJ geneigt)
-    const scr = new Group(); scr.position.set(0, 1.2, 0.88); scr.rotation.x = -0.95; d.add(scr);
-    scr.add(new Mesh(new BoxGeometry(1.36, 0.66, 0.06), mBody));
-    const wmat = new MeshBasicMaterial({ map: waveTex, toneMapped: false, side: DoubleSide });
-    const w = new Mesh(new PlaneGeometry(1.24, 0.54), wmat); w.position.z = -0.035; w.rotation.y = Math.PI; scr.add(w); screens.push(wmat);
-    // Play / Cue
-    const play = new Mesh(new CylinderGeometry(0.11, 0.11, 0.04, 32), glow("#3dff9a")); play.position.set(-0.6, 1.07, -0.98); d.add(play);
-    const cue = new Mesh(new CylinderGeometry(0.11, 0.11, 0.04, 32), glow("#ff9a3d")); cue.position.set(-0.6, 1.07, -0.7); d.add(cue);
-    play.userData.blink = true; d.userData.play = play;
-    // Pitch-Fader
-    const slot = new Mesh(new BoxGeometry(0.06, 0.02, 1.0), mBlack); slot.position.set(0.76, 1.065, -0.1); d.add(slot);
-    const pk = new Mesh(new BoxGeometry(0.16, 0.06, 0.1), mKnob); pk.position.set(0.76, 1.09, -0.1); d.add(pk); pitchKnobs.push(pk);
-    // Hot-Cue-Pads
-    for (let i = 0; i < 8; i++) { const pad = new Mesh(new BoxGeometry(0.15, 0.03, 0.12), accent(0.9)); pad.position.set(-0.52 + i * 0.15, 1.07, 0.55); d.add(pad); }
-    return d;
+    d.add(at(new Mesh(new BoxGeometry(0.36, 0.05, 0.46), mTop), 0, 0.975, 0));
+    const jog = new Group(); jog.position.set(0, 1.003, 0.015); d.add(jog);
+    jog.add(new Mesh(new CylinderGeometry(0.112, 0.115, 0.012, 48), mMetal));
+    const plat = new Mesh(new CylinderGeometry(0.1, 0.1, 0.016, 48), [mBlack, new MeshBasicMaterial({ map: labelTex }), mBlack]);
+    plat.position.y = 0.004; jog.add(plat); jogs.push(plat);
+    const ring = new Mesh(new TorusGeometry(0.108, 0.003, 6, 64), accent(1.8)); ring.rotation.x = Math.PI / 2; ring.position.y = 0.008; jog.add(ring);
+    JOG[side] = new Vector3(x, 1.03, 0.015);
+    // Display (zum DJ geneigt), Play/Cue, Pitch
+    const scr = new Group(); scr.position.set(0, 1.03, 0.175); scr.rotation.x = 0.9; d.add(scr);
+    scr.add(new Mesh(new BoxGeometry(0.26, 0.12, 0.012), mBody));
+    const wm = new MeshBasicMaterial({ map: waveTex, toneMapped: false }); const w = new Mesh(new PlaneGeometry(0.24, 0.1), wm); w.position.z = -0.007; w.rotation.y = Math.PI; scr.add(w); screens.push(wm);
+    const play = new Mesh(new CylinderGeometry(0.018, 0.018, 0.008, 20), glow("#3dff9a")); play.position.set(-0.13, 1.003, -0.19); d.add(play); plays.push(play);
+    d.add(at(new Mesh(new CylinderGeometry(0.018, 0.018, 0.008, 20), glow("#ff9a3d")), -0.13, 1.003, -0.14));
+    d.add(at(new Mesh(new BoxGeometry(0.01, 0.004, 0.2), mBlack), 0.15, 1.002, -0.01));
+    const pk = at(new Mesh(new BoxGeometry(0.03, 0.012, 0.02), mKnob), 0.15, 1.008, -0.01); d.add(pk); pitchKnobs.push(pk);
+    for (let i = 0; i < 8; i++) d.add(at(new Mesh(new BoxGeometry(0.028, 0.006, 0.022), accent(0.9)), -0.105 + i * 0.03, 1.002, 0.135));
   };
-  const deckL = makeDeck(-2.3), deckR = makeDeck(2.3);
+  makeDeck(-0.5, "L"); makeDeck(0.5, "R");
 
   // Mixer
   const mixer = new Group(); rig.add(mixer);
-  mixer.add(at(new Mesh(new BoxGeometry(1.5, 0.16, 2.45), mTop), 0, 1.0, 0));
-  const chX = [-0.5, -0.17, 0.17, 0.5];
-  const knobGeo = new CylinderGeometry(0.06, 0.07, 0.07, 20);
-  const knobs = [];
-  chX.forEach((x) => [0.95, 0.72, 0.49, 0.26].forEach((z) => { const k = new Mesh(knobGeo, mKnob); k.position.set(x, 1.11, z); mixer.add(k); knobs.push(k); }));
-  const faders = [];
-  chX.forEach((x) => {
-    const s = new Mesh(new BoxGeometry(0.05, 0.02, 0.6), mBlack); s.position.set(x, 1.085, -0.55); mixer.add(s);
-    const f = new Mesh(new BoxGeometry(0.15, 0.07, 0.09), mKnob); f.position.set(x, 1.11, -0.55); mixer.add(f); faders.push(f);
-  });
-  const xs = new Mesh(new BoxGeometry(0.7, 0.02, 0.05), mBlack); xs.position.set(0, 1.085, -1.05); mixer.add(xs);
-  const xfader = new Mesh(new BoxGeometry(0.09, 0.07, 0.16), mKnob); xfader.position.set(0, 1.11, -1.05); mixer.add(xfader);
-  // VU-Meter: 4 Kanäle × 10 Segmente
-  const VU_N = 10, vuGeo = new BoxGeometry(0.07, 0.02, 0.028);
-  const vu = new InstancedMesh(vuGeo, new MeshBasicMaterial({ toneMapped: false }), chX.length * VU_N);
-  const dummy = new Object3D(), col = new Color();
-  chX.forEach((x, ci) => { for (let i = 0; i < VU_N; i++) { dummy.position.set(x + 0.12, 1.095, -0.02 + i * 0.034); dummy.updateMatrix(); vu.setMatrixAt(ci * VU_N + i, dummy.matrix); vu.setColorAt(ci * VU_N + i, col.set("#122")); } });
+  mixer.add(at(new Mesh(new BoxGeometry(0.34, 0.06, 0.46), mTop), 0, 0.98, 0));
+  const chX = [-0.105, -0.035, 0.035, 0.105], knobs = [], faders = [];
+  const knobGeo = new CylinderGeometry(0.011, 0.013, 0.014, 16);
+  chX.forEach((x) => [0.18, 0.135, 0.09, 0.045].forEach((z) => { const k = at(new Mesh(knobGeo, mKnob), x, 1.017, z); mixer.add(k); knobs.push(k); }));
+  chX.forEach((x) => { mixer.add(at(new Mesh(new BoxGeometry(0.008, 0.004, 0.11), mBlack), x, 1.011, -0.1)); const f = at(new Mesh(new BoxGeometry(0.026, 0.014, 0.016), mKnob), x, 1.018, -0.1); mixer.add(f); faders.push(f); });
+  mixer.add(at(new Mesh(new BoxGeometry(0.13, 0.004, 0.008), mBlack), 0, 1.011, -0.19));
+  const xfader = at(new Mesh(new BoxGeometry(0.016, 0.014, 0.028), mKnob), 0, 1.018, -0.19); mixer.add(xfader);
+  const VU_N = 10, dummy = new Object3D(), col = new Color();
+  const vu = new InstancedMesh(new BoxGeometry(0.012, 0.004, 0.006), new MeshBasicMaterial({ toneMapped: false }), chX.length * VU_N);
+  chX.forEach((x, ci) => { for (let i = 0; i < VU_N; i++) { dummy.position.set(x + 0.022, 1.012, -0.02 + i * 0.007); dummy.updateMatrix(); vu.setMatrixAt(ci * VU_N + i, dummy.matrix); vu.setColorAt(ci * VU_N + i, col.set("#111")); } });
   mixer.add(vu);
-
-  // Kopfhörer neben dem linken Deck
-  const phones = new Group(); phones.position.set(-3.65, 0.98, -0.45); phones.rotation.set(-Math.PI / 2, 0, 0.5); rig.add(phones);
-  const band = new Mesh(new TorusGeometry(0.28, 0.035, 10, 32, Math.PI), mBlack); phones.add(band);
-  [-0.28, 0.28].forEach((x) => { const cup = new Mesh(new CylinderGeometry(0.12, 0.12, 0.09, 24), mBody); cup.rotation.z = Math.PI / 2; cup.position.set(x, -0.02, 0); phones.add(cup); });
+  // Kopfhörer auf dem Pult
+  const phones = new Group(); phones.position.set(-1.05, 0.97, -0.1); phones.rotation.set(-Math.PI / 2, 0, 0.6); rig.add(phones);
+  phones.add(new Mesh(new TorusGeometry(0.085, 0.01, 8, 24, Math.PI), mBlack));
+  [-0.085, 0.085].forEach((x) => { const cup = new Mesh(new CylinderGeometry(0.04, 0.04, 0.03, 20), mBody); cup.rotation.z = Math.PI / 2; cup.position.set(x, -0.005, 0); phones.add(cup); });
 
   /* ---------- Boxen ---------- */
   const woofers = [];
-  [-5.3, 5.3].forEach((x) => {
-    const s = new Group(); s.position.set(x, 0, 0.4); s.rotation.y = x > 0 ? -0.18 : 0.18; scene.add(s);
-    s.add(at(new Mesh(new BoxGeometry(1.2, 2.8, 1.0), mBody), 0, 1.4, 0));
-    [[0.85, 0.42], [1.85, 0.24], [2.45, 0.11]].forEach(([y, r], i) => {
-      const cone = new Mesh(new CylinderGeometry(r, r * 0.55, 0.12, 40, 1, true), mBlack); cone.rotation.x = Math.PI / 2; cone.position.set(0, y, 0.5); s.add(cone);
-      const ring = new Mesh(new TorusGeometry(r, 0.025, 8, 48), mMetal); ring.position.set(0, y, 0.51); s.add(ring);
+  [-3.3, 3.3].forEach((x) => {
+    const s = new Group(); s.position.set(x, 0, 0.2); s.rotation.y = x > 0 ? -0.2 : 0.2; scene.add(s);
+    s.add(at(new Mesh(new BoxGeometry(0.9, 2.2, 0.8), mBody), 0, 1.1, 0));
+    [[0.65, 0.32], [1.45, 0.18], [1.95, 0.08]].forEach(([y, r], i) => {
+      const cone = new Mesh(new CylinderGeometry(r, r * 0.55, 0.1, 36, 1, true), mBlack); cone.rotation.x = Math.PI / 2; cone.position.set(0, y, 0.4); s.add(cone);
+      const ring = new Mesh(new TorusGeometry(r, 0.02, 8, 40), mMetal); ring.position.set(0, y, 0.41); s.add(ring);
       if (i === 0) woofers.push(cone);
     });
-    const led = new Mesh(new BoxGeometry(1.0, 0.03, 0.02), accent(1.2)); led.position.set(0, 0.2, 0.51); s.add(led);
+    s.add(at(new Mesh(new BoxGeometry(0.8, 0.025, 0.02), accent(1.2)), 0, 0.15, 0.41));
   });
 
-  /* ---------- LED-Wand hinter dem DJ ---------- */
-  const WX = mobile ? 28 : 44, WY = mobile ? 12 : 18, cell = 0.24;
-  const wall = new InstancedMesh(new PlaneGeometry(cell * 0.86, cell * 0.86), new MeshBasicMaterial({ toneMapped: false }), WX * WY);
-  for (let y = 0, i = 0; y < WY; y++) for (let x = 0; x < WX; x++, i++) { dummy.position.set((x - WX / 2 + 0.5) * cell, 0.6 + y * cell, -3.4); dummy.updateMatrix(); wall.setMatrixAt(i, dummy.matrix); wall.setColorAt(i, col.set("#000")); }
-  scene.add(wall);
+  /* ---------- LED-Wand mit dem Presskit-Motiv ---------- */
+  const WALL_W = 9.4, WALL_H = WALL_W * (524 / 1024);
+  const wc = document.createElement("canvas"); wc.width = 4; wc.height = 2;
+  const wallTex = new CanvasTexture(wc); wallTex.colorSpace = SRGBColorSpace; wallTex.anisotropy = 4;
+  const wallMat = new MeshBasicMaterial({ map: wallTex, toneMapped: false, color: new Color(0.7, 0.7, 0.7) });
+  const wall = new Mesh(new PlaneGeometry(WALL_W, WALL_H), wallMat); wall.position.set(0, 0.55 + WALL_H / 2, -2.6); scene.add(wall);
+  const buildWall = (img) => {
+    // Bild in einzelne LED-Punkte zerlegen: jede LED ein Quadrat, dazwischen dunkle Fugen
+    const cols = mobile ? 128 : 176, rows = Math.round(cols * 524 / 1024), px = mobile ? 6 : 8;
+    const s = document.createElement("canvas"); s.width = cols; s.height = rows;
+    const sg = s.getContext("2d"); sg.drawImage(img, 0, 0, cols, rows);
+    const data = sg.getImageData(0, 0, cols, rows).data;
+    wc.width = cols * px; wc.height = rows * px;
+    const g = wc.getContext("2d"); g.fillStyle = "#020202"; g.fillRect(0, 0, wc.width, wc.height);
+    for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
+      const i = (y * cols + x) * 4, r = data[i], gg = data[i + 1], b = data[i + 2];
+      // Papierweiß etwas abdunkeln, damit Gesicht und Schrift leuchten statt der Fläche
+      const lum = (r + gg + b) / 765, k = lum > 0.85 ? 0.62 : 1;
+      g.fillStyle = `rgb(${(r * k) | 0},${(gg * k) | 0},${(b * k) | 0})`; g.fillRect(x * px + 1, y * px + 1, px - 2, px - 2);
+    }
+    wallTex.dispose(); wallTex.needsUpdate = true;
+  };
+  loadImg("img/ci/wall.jpg").then(buildWall).catch(() => {});
+  // Lichtbalken, der über die Wand läuft
+  const sweepMat = new MeshBasicMaterial({ color: YEL.clone(), transparent: true, opacity: 0.25, blending: AdditiveBlending, depthWrite: false, toneMapped: false });
+  const sweep = new Mesh(new PlaneGeometry(0.7, WALL_H), sweepMat); sweep.position.set(0, wall.position.y, -2.58); scene.add(sweep);
+
+  /* ---------- Partner-Schild von idB ---------- */
+  const sc = document.createElement("canvas"); sc.width = 900; sc.height = 560;
+  const signTex = new CanvasTexture(sc); signTex.colorSpace = SRGBColorSpace; signTex.anisotropy = 4;
+  const wrap = (g, text, x, y, maxW, lh) => { let line = ""; for (const w of text.split(" ")) { const tt = line ? line + " " + w : w; if (g.measureText(tt).width > maxW && line) { g.fillText(line, x, y); line = w; y += lh; } else line = tt; } g.fillText(line, x, y); };
+  const drawSign = (logo) => {
+    const g = sc.getContext("2d"), W = sc.width, H = sc.height;
+    g.fillStyle = "#08080b"; g.fillRect(0, 0, W, H);
+    g.fillStyle = "#3d5afe"; g.fillRect(0, 0, W, 14); g.fillRect(0, H - 14, W, 14);
+    g.textAlign = "left"; g.fillStyle = "#7b8cff"; g.font = "700 30px Barlow, Arial, sans-serif"; g.fillText("PARTNER VON DJ JOMA", 56, 82);
+    if (logo) { const h = 120, w = (logo.width / logo.height) * h; g.drawImage(logo, 56, 116, w, h); }
+    else { g.fillStyle = "#fff"; g.font = "900 110px Arial"; g.fillText("idB", 56, 220); }
+    g.fillStyle = "#ffffff"; g.font = "700 44px Barlow, Arial, sans-serif";
+    wrap(g, "Der DJ sorgt für Stimmung. Wir sorgen für reibungslose digitale Prozesse.", 56, 318, W - 112, 54);
+    g.fillStyle = "#7b8cff"; g.font = "600 32px Barlow, Arial, sans-serif"; g.fillText("idbranding.de", 56, H - 50);
+    signTex.needsUpdate = true;
+  };
+  drawSign(null);
+  Promise.all([loadImg("img/idb-logo.svg"), document.fonts ? document.fonts.ready : null]).then(([l]) => drawSign(l)).catch(() => {});
+  const sign = new Group(); sign.position.set(-4.75, 2.55, -0.9); sign.rotation.y = 0.55; scene.add(sign);
+  const signMat = new MeshBasicMaterial({ map: signTex, toneMapped: false, color: new Color(0.82, 0.82, 0.82) });
+  sign.add(new Mesh(new PlaneGeometry(1.9, 1.18), signMat));
+  sign.add(at(new Mesh(new BoxGeometry(2.0, 1.28, 0.06), mBody), 0, 0, -0.04));
+  sign.add(at(new Mesh(new BoxGeometry(2.0, 0.02, 0.02), glow(new Color("#3d5afe").multiplyScalar(1.6))), 0, -0.66, 0.02));
+  [-0.8, 0.8].forEach((x) => sign.add(at(new Mesh(new CylinderGeometry(0.008, 0.008, 2.0), mMetal), x, 1.6, -0.02)));
 
   /* ---------- Traverse mit Moving Heads ---------- */
-  const truss = new Mesh(new BoxGeometry(13, 0.16, 0.16), mMetal); truss.position.set(0, 5.6, -1); scene.add(truss);
+  scene.add(at(new Mesh(new BoxGeometry(10, 0.14, 0.14), mMetal), 0, 5.2, -1.2));
   const beams = [], heads = [];
-  const beamGeo = new ConeGeometry(0.55, 9, 24, 1, true); beamGeo.translate(0, -4.5, 0);
+  const beamGeo = new ConeGeometry(0.5, 8, 24, 1, true); beamGeo.translate(0, -4, 0);
   for (let i = 0; i < 6; i++) {
-    const h = new Group(); h.position.set(-5 + i * 2, 5.45, -1); scene.add(h); heads.push(h);
-    h.add(new Mesh(new CylinderGeometry(0.16, 0.2, 0.3, 16), mBody));
-    const bm = new MeshBasicMaterial({ color: MINT.clone(), transparent: true, opacity: 0.08, blending: AdditiveBlending, depthWrite: false, side: DoubleSide, toneMapped: false });
-    const b = new Mesh(beamGeo, bm); h.add(b); beams.push(b);
+    const h = new Group(); h.position.set(-4 + i * 1.6, 5.05, -1.2); scene.add(h); heads.push(h);
+    h.add(new Mesh(new CylinderGeometry(0.14, 0.18, 0.26, 16), mBody));
+    const b = new Mesh(beamGeo, new MeshBasicMaterial({ color: YEL.clone(), transparent: true, opacity: 0.06, blending: AdditiveBlending, depthWrite: false, side: DoubleSide, toneMapped: false }));
+    h.add(b); beams.push(b);
   }
 
   /* ---------- Laser ---------- */
-  const lasers = new Group(); lasers.position.set(0, 3.2, -3.2); scene.add(lasers);
-  const lgeo = new CylinderGeometry(0.006, 0.02, 26, 6, 1, true); lgeo.translate(0, 13, 0); lgeo.rotateX(Math.PI / 2);
+  const lasers = new Group(); lasers.position.set(0, 3.2, -2.45); scene.add(lasers);
+  const lgeo = new CylinderGeometry(0.005, 0.018, 24, 6, 1, true); lgeo.translate(0, 12, 0); lgeo.rotateX(Math.PI / 2);
   const laserList = [];
   for (let i = 0; i < (mobile ? 10 : 16); i++) {
-    const m = new Mesh(lgeo, new MeshBasicMaterial({ color: MINT.clone(), transparent: true, opacity: 0.55, blending: AdditiveBlending, depthWrite: false, toneMapped: false }));
+    const m = new Mesh(lgeo, new MeshBasicMaterial({ color: YEL.clone(), transparent: true, opacity: 0.5, blending: AdditiveBlending, depthWrite: false, toneMapped: false }));
     lasers.add(m); laserList.push(m);
   }
 
-  /* ---------- Boden, Crowd, Dunst ---------- */
-  const floor = new Mesh(new PlaneGeometry(80, 80), new MeshStandardMaterial({ color: "#0b1514", metalness: 0.7, roughness: 0.35 }));
+  /* ---------- Boden und Dunst ---------- */
+  const floor = new Mesh(new PlaneGeometry(60, 60), new MeshStandardMaterial({ color: "#0d0e0e", metalness: 0.7, roughness: 0.35 }));
   floor.rotation.x = -Math.PI / 2; scene.add(floor);
-  const CN = mobile ? 70 : 150;
-  const bodyGeo = new CylinderGeometry(0.2, 0.26, 1.1, 10); bodyGeo.translate(0, 0.55, 0);
-  const headGeo = new SphereGeometry(0.16, 12, 10); headGeo.translate(0, 1.32, 0);
-  const crowdMat = new MeshStandardMaterial({ color: "#0d1a19", roughness: 0.9 });
-  const crowdB = new InstancedMesh(bodyGeo, crowdMat, CN), crowdH = new InstancedMesh(headGeo, crowdMat, CN);
-  const people = [];
-  for (let i = 0; i < CN; i++) {
-    const z = 2.9 + ((i * 37) % 50) / 10, x = (((i * 53) % 120) / 10 - 6) * (0.7 + z / 18);
-    const xx = Math.abs(x) < 1.6 && z < 5.5 ? x + Math.sign(x || 1) * 1.8 : x;
-    people.push({ x: xx, z, s: 0.78 + ((i * 17) % 22) / 100, ph: (i * 0.618) % 1 });
-  }
-  scene.add(crowdB, crowdH);
-  const PN = mobile ? 500 : 1400, pos = new Float32Array(PN * 3);
-  for (let i = 0; i < PN; i++) { pos[i * 3] = ((i * 97) % 300) / 10 - 15; pos[i * 3 + 1] = ((i * 61) % 80) / 10; pos[i * 3 + 2] = ((i * 43) % 240) / 10 - 8; }
+  const PN = mobile ? 500 : 1300, pos = new Float32Array(PN * 3);
+  for (let i = 0; i < PN; i++) { pos[i * 3] = ((i * 97) % 240) / 10 - 12; pos[i * 3 + 1] = ((i * 61) % 70) / 10; pos[i * 3 + 2] = ((i * 43) % 200) / 10 - 6; }
   const pg = new BufferGeometry(); pg.setAttribute("position", new BufferAttribute(pos, 3));
-  const dust = new Points(pg, new PointsMaterial({ color: "#cfeee7", size: 0.035, transparent: true, opacity: 0.5, blending: AdditiveBlending, depthWrite: false }));
+  const dust = new Points(pg, new PointsMaterial({ color: "#fffbe0", size: 0.03, transparent: true, opacity: 0.45, blending: AdditiveBlending, depthWrite: false }));
   scene.add(dust);
+
+  /* ---------- Figuren: Hilfen für Knochen und Arm-IK ---------- */
+  const V = () => new Vector3(), Q = () => new Quaternion();
+  const tA = V(), tB = V(), tC = V(), tE = V(), tD = V(), tN = V(), tP = V(), tO = V(), qa = Q(), qb = Q(), qc = Q();
+  const findBones = (root) => { const b = {}; root.traverse((o) => { if (o.isBone) b[o.name.replace(/^mixamorig:?/, "")] = o; }); return b; };
+  // Knochen so drehen, dass sein Kind (bei childNow) in Richtung target zeigt
+  const aim = (bone, childNow, target) => {
+    bone.getWorldPosition(tP);
+    tD.copy(childNow).sub(tP).normalize(); tN.copy(target).sub(tP).normalize();
+    qa.setFromUnitVectors(tD, tN);
+    bone.getWorldQuaternion(qb); qa.multiply(qb);
+    bone.parent.getWorldQuaternion(qc).invert();
+    bone.quaternion.copy(qc.multiply(qa));
+    bone.updateMatrixWorld(true);
+  };
+  // Zwei-Knochen-IK: Hand an target, Ellbogen Richtung pole
+  const solveArm = (arm, fore, hand, target, pole) => {
+    arm.getWorldPosition(tA); fore.getWorldPosition(tB); hand.getWorldPosition(tC);
+    const l1 = tA.distanceTo(tB), l2 = tB.distanceTo(tC);
+    const d = Math.max(0.01, Math.min(tA.distanceTo(target), (l1 + l2) * 0.995));
+    tD.copy(target).sub(tA).normalize();
+    const cosA = MathUtils.clamp((l1 * l1 + d * d - l2 * l2) / (2 * l1 * d), -1, 1), sinA = Math.sqrt(1 - cosA * cosA);
+    tN.copy(pole).sub(tA); tN.sub(tE.copy(tD).multiplyScalar(tN.dot(tD))).normalize();
+    tO.copy(tA).addScaledVector(tD, l1 * cosA).addScaledVector(tN, l1 * sinA);
+    aim(arm, tB, tO);
+    hand.getWorldPosition(tC);
+    aim(fore, tC, target);
+  };
+  const rotLocal = (bone, axis, angle) => { if (bone) { qa.setFromAxisAngle(axis, angle); bone.quaternion.multiply(qa); } };
+  const AX = new Vector3(1, 0, 0), AY = new Vector3(0, 1, 0);
+  const UP = new Vector3(0, 1, 0);
+  const frame3 = (b) => {
+    const L = b.LeftArm.getWorldPosition(V()), R = b.RightArm.getWorldPosition(V());
+    const fwd = V().crossVectors(UP, V().subVectors(R, L)).normalize();
+    return { L, R, fwd, outL: V().subVectors(L, R).normalize(), outR: V().subVectors(R, L).normalize() };
+  };
+  // Ellbogen nach außen, unten und hinten
+  const poleFor = (sh, out, fwd) => sh.clone().addScaledVector(out, 0.45).addScaledVector(UP, -0.35).addScaledVector(fwd, -0.45);
+  const fitHeight = (root, h) => { root.updateMatrixWorld(true); const box = new Box3().setFromObject(root); const s = h / (box.max.y - box.min.y); root.scale.multiplyScalar(s); root.updateMatrixWorld(true); const b2 = new Box3().setFromObject(root); root.position.y -= b2.min.y; root.updateMatrixWorld(true); };
+
+  const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
+
+  /* ---------- DJ JOMA ---------- */
+  let dj = null;
+  const djMat = new MeshStandardMaterial({ color: "#1a1b1b", roughness: 0.78, metalness: 0.05 }); // wie schwarzes Shirt
+  loader.load("models/dj.glb", (gltf) => {
+    const root = gltf.scene;
+    root.traverse((o) => { if (o.isMesh) { o.material = djMat; o.frustumCulled = false; } });
+    fitHeight(root, 1.8);
+    scene.add(root); root.updateMatrixWorld(true);
+    const b = findBones(root);
+    // zum Publikum (+z) drehen, falls das Modell andersherum steht
+    if (frame3(b).fwd.z < 0) root.rotation.y += Math.PI;
+    root.position.z = DJ_Z; root.updateMatrixWorld(true);
+    // Modellkopf und Hals ausblenden, dort sitzt der Kopf aus dem Presskit
+    if (b.Neck) b.Neck.scale.setScalar(0.001); else if (b.Head) b.Head.scale.setScalar(0.001);
+    const fr = frame3(b);
+    const neg = fr.L.x < fr.R.x ? "Left" : "Right", pos = neg === "Left" ? "Right" : "Left"; // Arm auf der linken (−x) bzw. rechten Bildseite
+    const rest = new Map(); root.traverse((o) => { if (o.isBone) rest.set(o, { q: o.quaternion.clone(), p: o.position.clone() }); });
+    const headTex = texLoader.load("img/ci/head.webp"); headTex.colorSpace = SRGBColorSpace;
+    const head = new Sprite(new SpriteMaterial({ map: headTex, transparent: true, alphaTest: 0.08, color: new Color(0.93, 0.93, 0.93) }));
+    head.center.set(0.5, 0.18); head.scale.set(0.34 * (410 / 470), 0.34, 1); scene.add(head);
+    dj = { root, b, rest, head, neg, pos, lT: JOG.L.clone(), rT: new Vector3(0.05, 1.04, -0.08) };
+    if (RM) start();
+  }, undefined, () => {});
+
+  /* ---------- Crowd: menschliche Silhouetten ohne Gesicht ---------- */
+  const crowdMeshes = [], people = [];
+  const CN = mobile ? 42 : 110;
+  const crowdMat = new MeshStandardMaterial({ color: "#131414", roughness: 0.85, metalness: 0.05 });
+  loader.load("models/crowd.glb", (gltf) => {
+    const root = gltf.scene; fitHeight(root, 1.72); root.updateMatrixWorld(true);
+    const b = findBones(root);
+    const rest = new Map(); root.traverse((o) => { if (o.isBone) rest.set(o, o.quaternion.clone()); });
+    const skinned = []; root.traverse((o) => { if (o.isSkinnedMesh) skinned.push(o); });
+    // Posen über die gleiche Arm-IK: beide Arme hoch, ein Arm hoch, Arme angewinkelt, locker
+    // [außen, oben, vorn] je Arm
+    const POSES = [
+      [[0.18, 0.55, 0.1], [0.18, 0.55, 0.1]],
+      [[0.08, -0.45, 0.12], [0.12, 0.6, 0.12]],
+      [[-0.08, -0.12, 0.32], [-0.08, -0.12, 0.32]],
+      [[0.1, -0.5, 0.05], [0.1, -0.5, 0.05]],
+    ];
+    const fr0 = frame3(b), baseRot = fr0.fwd.z > 0 ? Math.PI : 0; // alle schauen Richtung Pult (−z)
+    const off = (sh, out, fwd, [o, u, f]) => sh.clone().addScaledVector(out, o).addScaledVector(UP, u).addScaledVector(fwd, f);
+    POSES.forEach(([ol, or], pi) => {
+      rest.forEach((q, bone) => bone.quaternion.copy(q)); root.updateMatrixWorld(true);
+      const fr = frame3(b);
+      solveArm(b.LeftArm, b.LeftForeArm, b.LeftHand, off(fr.L, fr.outL, fr.fwd, ol), poleFor(fr.L, fr.outL, fr.fwd));
+      solveArm(b.RightArm, b.RightForeArm, b.RightHand, off(fr.R, fr.outR, fr.fwd, or), poleFor(fr.R, fr.outR, fr.fwd));
+      root.updateMatrixWorld(true);
+      // Gepose Figur in feste Geometrie „backen“ (ein Mesh pro Pose, viele Instanzen)
+      const parts = [];
+      skinned.forEach((m) => {
+        m.skeleton.update();
+        const g = m.geometry, n = g.attributes.position.count, out = new Float32Array(n * 3), v = V();
+        for (let i = 0; i < n; i++) { v.fromBufferAttribute(g.attributes.position, i); m.applyBoneTransform(i, v); v.applyMatrix4(m.matrixWorld); out[i * 3] = v.x; out[i * 3 + 1] = v.y; out[i * 3 + 2] = v.z; }
+        parts.push({ pos: out, idx: g.index ? g.index.array : null, n });
+      });
+      let total = 0, totalIdx = 0; parts.forEach((p) => { total += p.n; totalIdx += p.idx ? p.idx.length : 0; });
+      const P = new Float32Array(total * 3), I = new Uint32Array(totalIdx); let o = 0, oi = 0;
+      parts.forEach((p) => { P.set(p.pos, o * 3); if (p.idx) { for (let kk = 0; kk < p.idx.length; kk++) I[oi + kk] = p.idx[kk] + o; oi += p.idx.length; } o += p.n; });
+      const geo = new BufferGeometry(); geo.setAttribute("position", new BufferAttribute(P, 3)); geo.setIndex(new BufferAttribute(I, 1)); geo.computeVertexNormals();
+      const count = Math.ceil(CN / POSES.length);
+      const im = new InstancedMesh(geo, crowdMat, count); im.frustumCulled = false; scene.add(im); crowdMeshes.push(im);
+      let used = 0;
+      for (let kk = 0; kk < count; kk++) {
+        const idx = kk * POSES.length + pi; if (idx >= CN) break;
+        const z = 2.0 + ((idx * 37) % 46) / 10; let x = (((idx * 53) % 90) / 10 - 4.5) * (0.75 + z / 14);
+        if (Math.abs(x) < 0.9 && z < 3.6) x += Math.sign(x || 1) * 1.1; // Blick auf den DJ frei lassen
+        people.push({ im, k: kk, x, z, s: 0.92 + ((idx * 17) % 16) / 100, ph: (idx * 0.618) % 1, rot: baseRot + Math.sin(idx) * 0.35 });
+        used++;
+      }
+      im.count = used;
+    });
+    if (RM) start();
+  }, undefined, () => {});
 
   /* ---------- Nachbearbeitung (Glow) ---------- */
   const bloomOn = !mobile;
@@ -234,7 +377,7 @@ export function initBooth(section, opts = {}) {
   if (bloomOn) {
     composer = new EffectComposer(renderer, new WebGLRenderTarget(1, 1, { type: HalfFloatType, samples: 4 }));
     composer.addPass(new RenderPass(scene, cam));
-    bloom = new UnrealBloomPass(new Vector2(256, 256), 0.6, 0.5, 0.28);
+    bloom = new UnrealBloomPass(new Vector2(256, 256), 0.6, 0.5, 0.82);
     composer.addPass(bloom);
     composer.addPass(new OutputPass());
   }
@@ -245,7 +388,7 @@ export function initBooth(section, opts = {}) {
     const w = canvas.clientWidth, h = canvas.clientHeight;
     if (!w || !h) return;
     renderer.setSize(w, h, false);
-    cam.aspect = w / h; cam.fov = w / h < 0.8 ? 58 : 42; cam.updateProjectionMatrix();
+    cam.aspect = w / h; cam.fov = w / h < 0.8 ? 60 : 42; cam.updateProjectionMatrix();
     if (composer) composer.setSize(w, h);
     if (RM && api) start(); // ohne Animation: nach jeder Größenänderung einmal neu zeichnen
   };
@@ -253,83 +396,116 @@ export function initBooth(section, opts = {}) {
   const ro = new ResizeObserver(size); ro.observe(canvas);
 
   /* ---------- Steuerung ---------- */
-  let progress = opts.progress || 0, shown = progress, visible = opts.visible ?? true, running = false, last = 0, t = 0, beatT = 0;
+  let progress = opts.progress || 0, shown = progress, visible = opts.visible ?? true, running = false, last = 0, t = 0, beatT = 0.5;
   let mx = 0, my = 0, sx = 0, sy = 0;
   if (!RM) addEventListener("pointermove", (e) => { mx = e.clientX / innerWidth - 0.5; my = e.clientY / innerHeight - 0.5; }, { passive: true });
-  const curColor = MINT.clone(), tmp = new Color(), pA = new Vector3(), pB = new Vector3(), tA = new Vector3(), tB = new Vector3(), look = new Vector3();
+  const curColor = YEL.clone(), tmp = new Color(), pA = V(), pB = V(), lA = V(), lB = V(), look = V(), hp = V(), lp = V(), rp = V(), sL = V(), sR = V();
   const ease = (x) => x * x * (3 - 2 * x);
 
-  const frame = (now) => {
+  const animateDJ = (dt, kick, ph) => {
+    if (!dj) return;
+    const { b, rest } = dj;
+    rest.forEach((r, bone) => { bone.quaternion.copy(r.q); bone.position.copy(r.p); });
+    // Federn in den Knien, Oberkörper zum Pult geneigt, leichtes Wiegen
+    const bounce = RM ? 0 : kick;
+    b.Hips.position.y = rest.get(b.Hips).p.y - bounce * 3.2;
+    rotLocal(b.Hips, AY, RM ? 0 : Math.sin(t * 0.9) * 0.08);
+    rotLocal(b.LeftUpLeg, AX, -0.12 - bounce * 0.22); rotLocal(b.LeftLeg, AX, 0.22 + bounce * 0.42);
+    rotLocal(b.RightUpLeg, AX, -0.12 - bounce * 0.22); rotLocal(b.RightLeg, AX, 0.22 + bounce * 0.42);
+    rotLocal(b.Spine, AX, 0.16 + bounce * 0.05); rotLocal(b.Spine1, AX, 0.08);
+    rotLocal(b.Spine2, AY, RM ? 0 : Math.sin(t * 0.45) * 0.12);
+    rotLocal(b.Neck, AX, 0.05 + (RM ? 0 : Math.sin(ph * Math.PI * 2) * 0.12));
+    dj.root.updateMatrixWorld(true);
+    // Was die Hände gerade machen (8-Takt-Zyklus): scratchen + Fader, Hand hoch, Mixer + rechtes Deck
+    const cyc = Math.floor(beatT) % 8;
+    if (RM || cyc < 4) {
+      lp.copy(JOG.L).add(tA.set(Math.cos(t * 7) * 0.035, 0.012, Math.sin(t * 7) * 0.025));
+      rp.set(0.035 + Math.sin(t * 1.3) * 0.04, 1.035, -0.1 + Math.sin(t * 2.1) * 0.04);
+    } else if (cyc < 6) {
+      lp.set(-0.07, 1.035, 0.09 + Math.sin(t * 2) * 0.03);
+      rp.set(0.38, 2.05 + Math.sin(t * 6) * 0.06, DJ_Z + 0.25);
+    } else {
+      lp.set(-0.1 + Math.sin(t * 1.7) * 0.02, 1.035, 0.12);
+      rp.copy(JOG.R).add(tA.set(Math.sin(t * 5) * 0.03, 0.012, Math.cos(t * 5) * 0.03));
+    }
+    const k = RM ? 1 : Math.min(1, dt * 6 || 1);
+    dj.lT.lerp(lp, k); dj.rT.lerp(rp, k);
+    const fr = frame3(b), N = dj.neg, P = dj.pos;
+    const shN = N === "Left" ? fr.L : fr.R, shP = N === "Left" ? fr.R : fr.L, outN = N === "Left" ? fr.outL : fr.outR, outP = N === "Left" ? fr.outR : fr.outL;
+    solveArm(b[N + "Arm"], b[N + "ForeArm"], b[N + "Hand"], dj.lT, poleFor(shN, outN, fr.fwd));
+    solveArm(b[P + "Arm"], b[P + "ForeArm"], b[P + "Hand"], dj.rT, poleFor(shP, outP, fr.fwd));
+    // Kopf aus dem Presskit sitzt auf dem Hals und nickt im Takt
+    (b.Neck || b.Head).getWorldPosition(hp);
+    dj.head.position.copy(hp);
+    dj.head.material.rotation = RM ? 0 : Math.sin(t * 0.9) * 0.06;
+    dj.head.material.color.setScalar(0.88 + kick * 0.1);
+  };
+
+  function frame(now) {
     if (!visible) { running = false; return; }
     const dt = Math.min(0.05, (now - (last || now)) / 1000); last = now;
     if (!RM) t += dt;
     shown += (progress - shown) * Math.min(1, dt * 4 || 1);
-    // Abschnitt und Zwischenwert
-    const f = MathUtils.clamp((MathUtils.clamp(shown, 0, 1) * SHOTS.length - 0.5) / (SHOTS.length - 1), 0, 1) * (SHOTS.length - 1), i0 = Math.min(SHOTS.length - 2, Math.floor(f)), k = ease(f - i0);
-    const close = Math.min(1, Math.max(0, 1 - Math.abs(f - 2) / 1.2)); // 1 = mitten in den Nahaufnahmen
-    pA.fromArray(SHOTS[i0].p); pB.fromArray(SHOTS[i0 + 1].p); tA.fromArray(SHOTS[i0].t); tB.fromArray(SHOTS[i0 + 1].t);
+    // Einstellung n liegt in der Mitte von Textabschnitt n
+    const f = MathUtils.clamp((MathUtils.clamp(shown, 0, 1) * SHOTS.length - 0.5) / (SHOTS.length - 1), 0, 1) * (SHOTS.length - 1),
+      i0 = Math.min(SHOTS.length - 2, Math.floor(f)), k = ease(f - i0);
+    const close = Math.min(1, Math.max(0, 1 - Math.abs(f - 2) / 1.2));
+    pA.fromArray(SHOTS[i0].p); pB.fromArray(SHOTS[i0 + 1].p); lA.fromArray(SHOTS[i0].t); lB.fromArray(SHOTS[i0 + 1].t);
     sx += (mx - sx) * 0.05; sy += (my - sy) * 0.05;
-    cam.position.lerpVectors(pA, pB, k); cam.position.x += sx * 0.8; cam.position.y -= sy * 0.4;
-    look.lerpVectors(tA, tB, k); cam.lookAt(look);
-    // Farbe und Tempo
-    const stepIdx = Math.round(f), st = STEPS[stepIdx];
-    tmp.copy(STEPS[i0].c).lerp(STEPS[i0 + 1].c, k); curColor.lerp(tmp, 0.08);
+    cam.position.lerpVectors(pA, pB, k); cam.position.x += sx * 0.5 * (1 - close * 0.7); cam.position.y -= sy * 0.25 * (1 - close * 0.7);
+    look.lerpVectors(lA, lB, k); cam.lookAt(look);
+    const stepIdx = Math.round(f);
+    tmp.copy(STEPS[i0].c).lerp(STEPS[i0 + 1].c, k); curColor.lerp(tmp, RM ? 1 : 0.08);
     const bpm = MathUtils.lerp(STEPS[i0].bpm, STEPS[i0 + 1].bpm, k);
     beatT += RM ? 0 : dt * bpm / 60;
     const ph = beatT % 1, kick = RM ? 0.15 : Math.exp(-ph * 7), bar = Math.floor(beatT) % 4;
 
     accentMats.forEach((m) => m.color.copy(curColor).multiplyScalar(m.userData.k * (0.75 + kick * 0.6)));
-    wash.color.copy(curColor); wash.intensity = (14 + kick * 30) * (1 - close * 0.5);
-    key.color.copy(curColor).lerp(tmp.set("#ffffff"), 0.6); key.intensity = 60 * (1 - close * 0.55);
-    frontMat.color.setScalar(0.7 + kick * 0.5);
+    wash.color.copy(curColor); wash.intensity = (10 + kick * 22) * (1 - close * 0.4);
+    key.color.copy(curColor).lerp(tmp.set("#ffffff"), 0.7);
+    frontMat.color.setScalar(0.75 + kick * 0.4);
+    wallMat.color.setScalar(0.55 + kick * 0.28);
+    sweep.position.x = Math.sin(t * 0.7) * (WALL_W / 2 - 0.4); sweepMat.color.copy(curColor); sweepMat.opacity = 0.1 + kick * 0.15;
+    signMat.color.setScalar(0.8 + kick * 0.08);
 
-    // Decks
     jogs.forEach((j, n) => { j.rotation.y -= dt * (RM ? 0 : 3.49) * (n ? 1.02 : 1); });
-    screens.forEach((m) => { m.map.offset.x += dt * 0.08; m.color.copy(curColor).lerp(tmp.set("#ffffff"), 0.5); });
-    pitchKnobs.forEach((p, n) => { p.position.z = -0.1 + Math.sin(t * 0.4 + n) * 0.3; });
-    [deckL, deckR].forEach((d) => { d.userData.play.material.color.setScalar(ph < 0.5 ? 1 : 0.25).multiply(tmp.set("#3dff9a")); });
-    // Mixer
-    faders.forEach((fd, n) => { fd.position.z = -0.55 + Math.sin(t * 0.6 + n * 1.3) * 0.22; });
-    xfader.position.x = Math.sin(t * 0.35) * 0.28;
+    screens.forEach((m) => { m.map.offset.x += dt * 0.08; });
+    pitchKnobs.forEach((p, n) => { p.position.z = -0.01 + Math.sin(t * 0.4 + n) * 0.06; });
+    plays.forEach((p) => p.material.color.set(ph < 0.5 ? "#3dff9a" : "#0e3a24"));
+    faders.forEach((fd, n) => { fd.position.z = -0.1 + Math.sin(t * 0.6 + n * 1.3) * 0.04; });
+    xfader.position.x = Math.sin(t * 0.35) * 0.05;
     knobs.forEach((kn, n) => { kn.rotation.y = Math.sin(t * 0.5 + n) * 1.2; });
     for (let c = 0; c < 4; c++) {
       const lvl = Math.round((0.35 + 0.65 * Math.abs(Math.sin(beatT * Math.PI + c * 0.7)) * (0.55 + kick * 0.45)) * VU_N);
-      for (let s = 0; s < VU_N; s++) vu.setColorAt(c * VU_N + s, s < lvl ? col.set(s > 7 ? "#ff5a4a" : s > 5 ? "#f4e11c" : "#3dff9a") : col.set("#0f1d1d"));
+      for (let s = 0; s < VU_N; s++) vu.setColorAt(c * VU_N + s, s < lvl ? col.set(s > 7 ? "#ff5a4a" : s > 5 ? "#e4d818" : "#3dff9a") : col.set("#151515"));
     }
     vu.instanceColor.needsUpdate = true;
-    // Boxen pumpen
     woofers.forEach((w) => w.scale.set(1, 1 + kick * 0.5, 1));
-    // LED-Wand: Wellen in der Abschnittsfarbe
-    for (let y = 0, i = 0; y < WY; y++) for (let x = 0; x < WX; x++, i++) {
-      const v = 0.5 + 0.5 * Math.sin(x * 0.35 - t * 2.4 + Math.sin(y * 0.4 + t) * 1.5);
-      const eq = y < (WY * (0.3 + 0.7 * Math.abs(Math.sin(x * 0.7 + beatT * 1.7)))) * (0.4 + kick * 0.6) ? 1 : 0.12;
-      col.copy(curColor).multiplyScalar((stepIdx === 2 ? eq : v) * (0.22 + kick * 0.6)); wall.setColorAt(i, col);
-    }
-    wall.instanceColor.needsUpdate = true;
-    // Moving Heads und Laser
-    heads.forEach((h, n) => { h.rotation.z = Math.sin(t * 0.9 + n * 0.8) * 0.55; h.rotation.x = 0.35 + Math.sin(t * 0.7 + n) * 0.3; });
+
     const wide = Math.max(0, 1 - Math.min(f, SHOTS.length - 1 - f) / 0.6); // 1 = Intro/Finale
-    beams.forEach((b, n) => { b.visible = wide > 0.01; b.material.color.copy(curColor); b.material.opacity = (0.045 + kick * 0.07 + (n % 2 === bar % 2 ? 0.025 : 0)) * wide; });
+    heads.forEach((h, n) => { h.rotation.z = Math.sin(t * 0.9 + n * 0.8) * 0.55; h.rotation.x = 0.35 + Math.sin(t * 0.7 + n) * 0.3; });
+    beams.forEach((bm, n) => { bm.visible = wide > 0.01; bm.material.color.copy(curColor); bm.material.opacity = (0.04 + kick * 0.06 + (n % 2 === bar % 2 ? 0.02 : 0)) * wide; });
     const lOn = (stepIdx >= 2 ? 1 : stepIdx === 0 ? 0.5 : 0.25) * (1 - close * 0.9);
     laserList.forEach((l, n) => {
       const a = (n / (laserList.length - 1) - 0.5) * 1.5;
       l.rotation.set(-0.12 + Math.sin(t * 1.3 + n * 0.4) * 0.12, a + Math.sin(t * 0.8) * 0.25, 0);
-      l.material.color.copy(n % 3 === 0 ? tmp.set("#ffffff") : curColor); l.material.opacity = (0.25 + kick * 0.5) * lOn;
+      l.material.color.copy(n % 3 === 0 ? tmp.set("#ffffff") : curColor); l.material.opacity = (0.22 + kick * 0.45) * lOn;
     });
     // Crowd hüpft im Takt
     people.forEach((p, n) => {
-      const jump = Math.max(0, Math.sin((beatT + p.ph * 0.3) * Math.PI * 2)) * 0.14 * p.s;
-      dummy.position.set(p.x, jump, p.z); dummy.scale.setScalar(p.s); dummy.rotation.y = Math.sin(t + n) * 0.2; dummy.updateMatrix();
-      crowdB.setMatrixAt(n, dummy.matrix); crowdH.setMatrixAt(n, dummy.matrix);
+      const jump = RM ? 0 : Math.max(0, Math.sin((beatT + p.ph * 0.3) * Math.PI * 2)) * 0.1 * p.s;
+      dummy.position.set(p.x, jump, p.z); dummy.scale.setScalar(p.s); dummy.rotation.set(0, p.rot + (RM ? 0 : Math.sin(t + n) * 0.12), 0); dummy.updateMatrix();
+      p.im.setMatrixAt(p.k, dummy.matrix);
     });
-    crowdB.instanceMatrix.needsUpdate = true; crowdH.instanceMatrix.needsUpdate = true;
+    crowdMeshes.forEach((m) => { m.instanceMatrix.needsUpdate = true; });
+    animateDJ(dt, kick, ph);
     dust.rotation.y = t * 0.015;
-    if (bloom) bloom.strength = (0.5 + kick * 0.25) * (1 - close * 0.35);
+    if (bloom) bloom.strength = (0.55 + kick * 0.25) * (1 - close * 0.35);
 
     if (composer) composer.render(); else renderer.render(scene, cam);
     if (!RM) requestAnimationFrame(frame); else running = false;
-  };
-  const start = () => { if (!running && visible) { running = true; last = 0; requestAnimationFrame(frame); } };
+  }
+  function start() { if (!running && visible) { running = true; last = 0; requestAnimationFrame(frame); } }
 
   api = {
     setProgress(p) { if (p === progress) return; progress = p; if (RM) start(); },
