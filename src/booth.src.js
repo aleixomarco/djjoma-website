@@ -38,7 +38,7 @@ const SHOTS = [
   { p: [0, 2.5, 9.6], t: [0, 2.0, -0.6] },
   { p: [-1.45, 1.72, 1.7], t: [-0.32, 1.22, -0.35] },
   { p: [0.12, 2.05, 1.75], t: [0, 1.22, -0.3] },
-  { p: [1.5, 1.38, 1.55], t: [0.28, 1.32, -0.45] },
+  { p: [1.3, 1.38, 1.6], t: [-0.35, 1.32, -0.45] },
   { p: [0, 3.3, 12.8], t: [0, 2.2, -0.6] },
 ];
 const DJ_Z = -0.62;
@@ -194,6 +194,7 @@ export function initBooth(section, opts = {}) {
       g.fillStyle = `rgb(${(r * k) | 0},${(gg * k) | 0},${(b * k) | 0})`; g.fillRect(x * px + 1, y * px + 1, px - 2, px - 2);
     }
     wallTex.dispose(); wallTex.needsUpdate = true;
+    if (RM && api) start();
   };
   loadImg("img/ci/wall.jpg").then(buildWall).catch(() => {});
   // Lichtbalken, der über die Wand läuft
@@ -215,11 +216,14 @@ export function initBooth(section, opts = {}) {
     wrap(g, "Der DJ sorgt für Stimmung. Wir sorgen für reibungslose digitale Prozesse.", 56, 318, W - 112, 54);
     g.fillStyle = "#7b8cff"; g.font = "600 32px Barlow, Arial, sans-serif"; g.fillText("idbranding.de", 56, H - 50);
     signTex.needsUpdate = true;
+    if (RM && api) start();
   };
   drawSign(null);
   Promise.all([loadImg("img/idb-logo.svg"), document.fonts ? document.fonts.ready : null]).then(([l]) => drawSign(l)).catch(() => {});
-  const sign = new Group(); sign.position.set(-4.75, 2.55, -0.9); sign.rotation.y = 0.55; scene.add(sign);
-  const signMat = new MeshBasicMaterial({ map: signTex, toneMapped: false, color: new Color(0.82, 0.82, 0.82) });
+  const sign = new Group(); scene.add(sign);
+  const placeSign = (narrow) => { sign.position.set(narrow ? 1.75 : 4.6, narrow ? 3.7 : 2.6, narrow ? 0.2 : -0.9); sign.rotation.y = narrow ? -0.2 : -0.55; sign.scale.setScalar(narrow ? 0.95 : 1.35); };
+  placeSign(false);
+  const signMat = new MeshBasicMaterial({ map: signTex, toneMapped: false, fog: false, color: new Color(1, 1, 1) });
   sign.add(new Mesh(new PlaneGeometry(1.9, 1.18), signMat));
   sign.add(at(new Mesh(new BoxGeometry(2.0, 1.28, 0.06), mBody), 0, 0, -0.04));
   sign.add(at(new Mesh(new BoxGeometry(2.0, 0.02, 0.02), glow(new Color("#3d5afe").multiplyScalar(1.6))), 0, -0.66, 0.02));
@@ -297,7 +301,7 @@ export function initBooth(section, opts = {}) {
 
   /* ---------- DJ JOMA ---------- */
   let dj = null;
-  const djMat = new MeshStandardMaterial({ color: "#1a1b1b", roughness: 0.78, metalness: 0.05 }); // wie schwarzes Shirt
+  const djMat = new MeshStandardMaterial({ color: "#141515", roughness: 0.95, metalness: 0 }); // wie schwarzer Stoff
   loader.load("models/dj.glb", (gltf) => {
     const root = gltf.scene;
     root.traverse((o) => { if (o.isMesh) { o.material = djMat; o.frustumCulled = false; } });
@@ -308,13 +312,13 @@ export function initBooth(section, opts = {}) {
     if (frame3(b).fwd.z < 0) root.rotation.y += Math.PI;
     root.position.z = DJ_Z; root.updateMatrixWorld(true);
     // Modellkopf und Hals ausblenden, dort sitzt der Kopf aus dem Presskit
-    if (b.Neck) b.Neck.scale.setScalar(0.001); else if (b.Head) b.Head.scale.setScalar(0.001);
+    if (b.Head) b.Head.scale.setScalar(0.001);
     const fr = frame3(b);
     const neg = fr.L.x < fr.R.x ? "Left" : "Right", pos = neg === "Left" ? "Right" : "Left"; // Arm auf der linken (−x) bzw. rechten Bildseite
     const rest = new Map(); root.traverse((o) => { if (o.isBone) rest.set(o, { q: o.quaternion.clone(), p: o.position.clone() }); });
-    const headTex = texLoader.load("img/ci/head.webp"); headTex.colorSpace = SRGBColorSpace;
+    const headTex = texLoader.load("img/ci/head3d.webp", () => { if (RM) start(); }); headTex.colorSpace = SRGBColorSpace;
     const head = new Sprite(new SpriteMaterial({ map: headTex, transparent: true, alphaTest: 0.08, color: new Color(0.93, 0.93, 0.93) }));
-    head.center.set(0.5, 0.18); head.scale.set(0.34 * (410 / 470), 0.34, 1); scene.add(head);
+    head.center.set(0.5, 0.12); head.scale.set(0.34 * (410 / 470), 0.34, 1); scene.add(head);
     dj = { root, b, rest, head, neg, pos, lT: JOG.L.clone(), rT: new Vector3(0.05, 1.04, -0.08) };
     if (RM) start();
   }, undefined, () => {});
@@ -362,7 +366,7 @@ export function initBooth(section, opts = {}) {
       for (let kk = 0; kk < count; kk++) {
         const idx = kk * POSES.length + pi; if (idx >= CN) break;
         const z = 2.0 + ((idx * 37) % 46) / 10; let x = (((idx * 53) % 90) / 10 - 4.5) * (0.75 + z / 14);
-        if (Math.abs(x) < 0.9 && z < 3.6) x += Math.sign(x || 1) * 1.1; // Blick auf den DJ frei lassen
+        if (Math.abs(x) < 1.3) x += Math.sign(x || 1) * 1.4; // Blick auf den DJ frei lassen
         people.push({ im, k: kk, x, z, s: 0.92 + ((idx * 17) % 16) / 100, ph: (idx * 0.618) % 1, rot: baseRot + Math.sin(idx) * 0.35 });
         used++;
       }
@@ -389,6 +393,7 @@ export function initBooth(section, opts = {}) {
     if (!w || !h) return;
     renderer.setSize(w, h, false);
     cam.aspect = w / h; cam.fov = w / h < 0.8 ? 60 : 42; cam.updateProjectionMatrix();
+    placeSign(w / h < 0.8);
     if (composer) composer.setSize(w, h);
     if (RM && api) start(); // ohne Animation: nach jeder Größenänderung einmal neu zeichnen
   };
@@ -409,11 +414,11 @@ export function initBooth(section, opts = {}) {
     // Federn in den Knien, Oberkörper zum Pult geneigt, leichtes Wiegen
     const bounce = RM ? 0 : kick;
     b.Hips.position.y = rest.get(b.Hips).p.y - bounce * 3.2;
-    rotLocal(b.Hips, AY, RM ? 0 : Math.sin(t * 0.9) * 0.08);
+    rotLocal(b.Hips, AY, RM ? 0 : Math.sin(t * 0.9) * 0.04);
     rotLocal(b.LeftUpLeg, AX, -0.12 - bounce * 0.22); rotLocal(b.LeftLeg, AX, 0.22 + bounce * 0.42);
     rotLocal(b.RightUpLeg, AX, -0.12 - bounce * 0.22); rotLocal(b.RightLeg, AX, 0.22 + bounce * 0.42);
     rotLocal(b.Spine, AX, 0.16 + bounce * 0.05); rotLocal(b.Spine1, AX, 0.08);
-    rotLocal(b.Spine2, AY, RM ? 0 : Math.sin(t * 0.45) * 0.12);
+    rotLocal(b.Spine2, AY, RM ? 0 : Math.sin(t * 0.45) * 0.06);
     rotLocal(b.Neck, AX, 0.05 + (RM ? 0 : Math.sin(ph * Math.PI * 2) * 0.12));
     dj.root.updateMatrixWorld(true);
     // Was die Hände gerade machen (8-Takt-Zyklus): scratchen + Fader, Hand hoch, Mixer + rechtes Deck
@@ -422,7 +427,7 @@ export function initBooth(section, opts = {}) {
       lp.copy(JOG.L).add(tA.set(Math.cos(t * 7) * 0.035, 0.012, Math.sin(t * 7) * 0.025));
       rp.set(0.035 + Math.sin(t * 1.3) * 0.04, 1.035, -0.1 + Math.sin(t * 2.1) * 0.04);
     } else if (cyc < 6) {
-      lp.set(-0.07, 1.035, 0.09 + Math.sin(t * 2) * 0.03);
+      lp.copy(JOG.L).add(tA.set(0, 0.012, 0));
       rp.set(0.38, 2.05 + Math.sin(t * 6) * 0.06, DJ_Z + 0.25);
     } else {
       lp.set(-0.1 + Math.sin(t * 1.7) * 0.02, 1.035, 0.12);
@@ -435,7 +440,7 @@ export function initBooth(section, opts = {}) {
     solveArm(b[N + "Arm"], b[N + "ForeArm"], b[N + "Hand"], dj.lT, poleFor(shN, outN, fr.fwd));
     solveArm(b[P + "Arm"], b[P + "ForeArm"], b[P + "Hand"], dj.rT, poleFor(shP, outP, fr.fwd));
     // Kopf aus dem Presskit sitzt auf dem Hals und nickt im Takt
-    (b.Neck || b.Head).getWorldPosition(hp);
+    (b.Neck || b.Head).getWorldPosition(hp); hp.y -= 0.045; hp.z += 0.11;
     dj.head.position.copy(hp);
     dj.head.material.rotation = RM ? 0 : Math.sin(t * 0.9) * 0.06;
     dj.head.material.color.setScalar(0.88 + kick * 0.1);
@@ -453,7 +458,9 @@ export function initBooth(section, opts = {}) {
     pA.fromArray(SHOTS[i0].p); pB.fromArray(SHOTS[i0 + 1].p); lA.fromArray(SHOTS[i0].t); lB.fromArray(SHOTS[i0 + 1].t);
     sx += (mx - sx) * 0.05; sy += (my - sy) * 0.05;
     cam.position.lerpVectors(pA, pB, k); cam.position.x += sx * 0.5 * (1 - close * 0.7); cam.position.y -= sy * 0.25 * (1 - close * 0.7);
-    look.lerpVectors(lA, lB, k); cam.lookAt(look);
+    look.lerpVectors(lA, lB, k);
+    if (cam.aspect < 0.8 && close > 0) cam.position.sub(look).multiplyScalar(1 + 0.35 * close).add(look);
+    cam.lookAt(look);
     const stepIdx = Math.round(f);
     tmp.copy(STEPS[i0].c).lerp(STEPS[i0 + 1].c, k); curColor.lerp(tmp, RM ? 1 : 0.08);
     const bpm = MathUtils.lerp(STEPS[i0].bpm, STEPS[i0 + 1].bpm, k);
@@ -466,7 +473,7 @@ export function initBooth(section, opts = {}) {
     frontMat.color.setScalar(0.75 + kick * 0.4);
     wallMat.color.setScalar(0.55 + kick * 0.28);
     sweep.position.x = Math.sin(t * 0.7) * (WALL_W / 2 - 0.4); sweepMat.color.copy(curColor); sweepMat.opacity = 0.1 + kick * 0.15;
-    signMat.color.setScalar(0.8 + kick * 0.08);
+    signMat.color.setScalar(0.95 + kick * 0.05);
 
     jogs.forEach((j, n) => { j.rotation.y -= dt * (RM ? 0 : 3.49) * (n ? 1.02 : 1); });
     screens.forEach((m) => { m.map.offset.x += dt * 0.08; });

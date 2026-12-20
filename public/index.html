@@ -16,13 +16,13 @@
 <meta name="theme-color" content="#ebebe9">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b0c0c'/%3E%3Cpath d='M9 22l3-13h4l-3 13zm8 0l3-13h4l-3 13z' fill='%23e4d818'/%3E%3C/svg%3E">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<link rel="preload" href="/fonts/unifrakturmaguntia-book.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/grenzegotisch-black.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/permanentmarker-regular.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/barlow-regular.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/img/ci/hero.webp" as="image" media="(min-width: 761px)">
 <link rel="preload" href="/img/ci/hero-640.webp" as="image" media="(max-width: 760px)">
 <style>
-@font-face { font-family: "Frak"; src: url("/fonts/unifrakturmaguntia-book.woff2") format("woff2"); font-display: swap; }
+@font-face { font-family: "Frak"; src: url("/fonts/grenzegotisch-black.woff2") format("woff2"); font-weight: 400 900; font-display: swap; }
 @font-face { font-family: "Marker"; src: url("/fonts/permanentmarker-regular.woff2") format("woff2"); font-display: swap; }
 @font-face { font-family: "Barlow"; src: url("/fonts/barlow-regular.woff2") format("woff2"); font-weight: 400; font-display: swap; }
 @font-face { font-family: "Barlow"; src: url("/fonts/barlow-semibold.woff2") format("woff2"); font-weight: 600; font-display: swap; }
@@ -32,8 +32,9 @@
 /* Farben und Schriften aus dem Presskit */
 :root { --paper: #ebebe9; --ink: #0b0c0c; --yel: #e4d818; --grey: #55585a; --line: rgba(11, 12, 12, .16); --wrap-w: 1240px; --ease: cubic-bezier(.22, 1, .36, 1); --focus: #0b0c0c; }
 *, *::before, *::after { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; background: var(--paper); }
-body { margin: 0; -webkit-font-smoothing: antialiased; overflow-x: hidden; color: var(--ink); font: 400 17px/1.6 "Barlow", system-ui, sans-serif; background: var(--paper) url("/img/ci/paper.jpg") center top / 1600px auto; }
+html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; background: var(--paper); overflow-x: clip; }
+body { margin: 0; -webkit-font-smoothing: antialiased; overflow-x: clip; color: var(--ink); font: 400 17px/1.6 "Barlow", system-ui, sans-serif; background: transparent; }
+body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; background: var(--paper) url("/img/ci/paper.jpg") center / cover no-repeat; }
 img, svg { display: block; max-width: 100%; }
 img { height: auto; }
 a { color: inherit; }
@@ -68,7 +69,7 @@ h2.t { font: 400 clamp(46px, 7vw, 104px)/.95 "Marker", sans-serif; text-transfor
 .sticker { filter: drop-shadow(0 18px 30px rgba(0, 0, 0, .28)); }
 
 /* Navigation */
-.nav { position: fixed; inset: 0 0 auto; z-index: 40; background: rgba(235, 235, 233, .96); transition: box-shadow .3s; }
+.nav { position: fixed; inset: 0 0 auto; z-index: 40; background: var(--paper); transition: box-shadow .3s; }
 .nav.is-scrolled { box-shadow: 0 1px 0 var(--line); }
 .nav__in { display: flex; align-items: center; gap: 30px; height: 76px; }
 .nav__logo img { height: 34px; width: auto; }
@@ -93,10 +94,10 @@ h2.t { font: 400 clamp(46px, 7vw, 104px)/.95 "Marker", sans-serif; text-transfor
 .hero__badge { flex: none; width: 150px; height: 150px; border-radius: 50%; background: var(--ink); color: var(--yel); display: grid; place-items: center; text-align: center; font: 400 17px/1.05 "Marker", sans-serif; text-transform: uppercase; box-shadow: 0 0 0 5px var(--paper), 0 0 0 7px var(--ink); transform: rotate(10deg); }
 
 /* Gelbes Band mit Pinselkante */
-.band { position: relative; height: 64px; margin-top: 0; z-index: 5; }
+.band { position: relative; height: 64px; margin-top: 0; z-index: 5; overflow-x: clip; }
 .band__brush { position: absolute; inset: 10px -20px; background: var(--yel); }
 .band__text { position: absolute; inset: 0; display: flex; align-items: center; overflow: hidden; }
-.band__track { display: flex; gap: 34px; width: max-content; animation: tk 30s linear infinite; font: 400 26px/1 "Marker", sans-serif; text-transform: uppercase; }
+.band__track { display: flex; flex: none; white-space: nowrap; gap: 34px; width: max-content; animation: tk 30s linear infinite; font: 400 26px/1 "Marker", sans-serif; text-transform: uppercase; }
 .band__track span:nth-child(even) { opacity: .5; }
 @keyframes tk { to { transform: translateX(-50%); } }
 
@@ -106,7 +107,7 @@ h2.t { font: 400 clamp(46px, 7vw, 104px)/.95 "Marker", sans-serif; text-transfor
 .port__pic { position: relative; }
 .port__brush { position: absolute; inset: 14% -6% 8% 4%; background: var(--yel); transform: rotate(-4deg); }
 .port__hatch { position: absolute; left: -4%; bottom: 0; width: 46%; height: 40%; }
-.port__pic img { position: relative; width: 100%; }
+.port__pic img { position: relative; width: 100%; -webkit-mask-image: linear-gradient(to bottom, #000 78%, transparent), linear-gradient(to right, #000 86%, transparent); -webkit-mask-composite: source-in; mask-image: linear-gradient(to bottom, #000 78%, transparent), linear-gradient(to right, #000 86%, transparent); mask-composite: intersect; }
 .port__dots { position: absolute; right: 0; top: -4%; width: 150px; height: 150px; transform: scaleX(-1); }
 .port__txt p { margin-top: 18px; max-width: 36em; font-size: 18px; }
 .port__txt strong { font-weight: 700; }
@@ -147,7 +148,8 @@ h2.t { font: 400 clamp(46px, 7vw, 104px)/.95 "Marker", sans-serif; text-transfor
 .feed-grid a { display: block; background: #fff; padding: 8px; box-shadow: 0 16px 34px -12px rgba(0, 0, 0, .7); transform: rotate(var(--r, 0deg)); transition: transform .4s var(--ease); text-decoration: none; }
 .feed-grid a:nth-child(4n+1) { --r: -2.2deg; } .feed-grid a:nth-child(4n+2) { --r: 1.6deg; } .feed-grid a:nth-child(4n+3) { --r: -1deg; } .feed-grid a:nth-child(4n) { --r: 2.4deg; }
 .feed-grid a:hover { transform: rotate(0) scale(1.04); }
-.feed-grid img { width: 100%; aspect-ratio: 364 / 440; object-fit: cover; }
+.feed-grid img { width: 100%; aspect-ratio: 364 / 440; object-fit: cover; filter: grayscale(1) contrast(1.1); transition: filter .4s; }
+.feed-grid a:hover img, .feed-grid a:focus-visible img { filter: none; }
 .feed-grid span { display: block; padding: 8px 4px 2px; color: var(--ink); font: 400 14px/1.2 "Marker", sans-serif; text-transform: uppercase; }
 
 /* Booking */
@@ -183,7 +185,7 @@ input::placeholder, textarea::placeholder { color: #6e7173; }
 .done p { max-width: 28em; margin: 0 auto 24px; }
 .sent .form { display: none; } .sent .done { display: block; animation: fade .6s var(--ease); }
 @keyframes fade { from { opacity: 0; transform: translateY(12px); } }
-.side__pic { width: 92%; margin: -40px auto 0; }
+.side__pic { width: 92%; margin: -40px auto 0; -webkit-mask-image: linear-gradient(to bottom, #000 82%, transparent); mask-image: linear-gradient(to bottom, #000 82%, transparent); }
 .side ul { margin-top: 10px; }
 .side li { display: flex; gap: 12px; padding: 12px 0; border-top: 2px solid var(--ink); font-weight: 600; }
 .side li::before { content: "✓"; font-weight: 800; background: var(--yel); width: 22px; height: 22px; display: grid; place-items: center; flex: none; font-size: 14px; }
@@ -200,7 +202,7 @@ input::placeholder, textarea::placeholder { color: #6e7173; }
 .played span { padding: 10px 16px; border: 2px solid #f1f1ef; font: 800 17px/1 "Barlow Condensed", sans-serif; text-transform: uppercase; letter-spacing: .04em; }
 .live__cta { margin-top: 30px; display: flex; gap: 14px; flex-wrap: wrap; }
 .live__pic { position: relative; }
-.live__pic img { position: relative; width: min(420px, 100%); margin: 0 auto; border: 8px solid #fff; transform: rotate(-2deg); }
+.live__pic img { position: relative; width: min(364px, 100%); margin: 0 auto; border: 8px solid #fff; transform: rotate(-2deg); filter: grayscale(1) contrast(1.1); }
 .live__brush { position: absolute; inset: 20% 6% 6% 10%; background: var(--yel); transform: rotate(3deg); }
 
 /* Schluss */
@@ -212,7 +214,8 @@ footer { background: var(--ink); color: #c9cacb; padding: 40px 0 110px; font-siz
 .foot { display: flex; justify-content: space-between; gap: 20px; flex-wrap: wrap; align-items: center; }
 .foot img { height: 30px; width: auto; }
 .foot nav { display: flex; gap: 20px; flex-wrap: wrap; }
-.foot a { text-decoration: none; } .foot a:hover { color: #fff; }
+.foot a { text-decoration: none; display: inline-block; padding: 10px 0; } .foot a:hover { color: #fff; }
+.contact a { padding: 8px 0; }
 
 /* Feste Buchungsleiste auf dem Handy */
 .bar { display: none; }
@@ -251,6 +254,16 @@ footer { background: var(--ink); color: #c9cacb; padding: 40px 0 110px; font-siz
   .bar .btn { flex: 1; height: 52px; box-shadow: none; }
   .bar a.ig { width: 52px; height: 52px; display: grid; place-items: center; color: var(--yel); border: 2px solid var(--yel); }
   .bar.off { transform: translateY(140%); opacity: 0; }
+  body:has(.bar:not(.off)) .nav .btn { visibility: hidden; }
+  .s3-progress { top: 76px; bottom: auto; }
+}
+@media (max-width: 380px) {
+  .hero__top .lbl { font-size: 10.5px; white-space: nowrap; }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  .hero { min-height: 0; --ph: 72vh; --ph: 72svh; }
+  .hero__joma { font-size: 22vw; }
+  .hero__top { top: 84px; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
@@ -305,7 +318,7 @@ footer { background: var(--ink); color: #c9cacb; padding: 40px 0 110px; font-siz
         <div class="port__brush rough" aria-hidden="true"></div>
         <div class="port__hatch hatch" aria-hidden="true"></div>
         <div class="port__dots dots" aria-hidden="true"></div>
-        <img class="sticker" src="/img/ci/shades.webp" alt="DJ JOMA mit Sonnenbrille" width="879" height="923" loading="lazy">
+        <img src="/img/ci/shades.webp" alt="DJ JOMA mit Sonnenbrille" width="879" height="923" loading="lazy">
       </div>
       <div class="port__txt">
         <h2 class="t" data-reveal>Portfolio</h2>
@@ -403,7 +416,7 @@ footer { background: var(--ink); color: #c9cacb; padding: 40px 0 110px; font-siz
           </div>
         </div>
         <aside class="side">
-          <img class="side__pic sticker" src="/img/ci/controller.webp" alt="DJ JOMA am Controller" width="900" height="1196" loading="lazy" data-reveal>
+          <img class="side__pic" src="/img/ci/controller.webp" alt="DJ JOMA am Controller" width="900" height="1196" loading="lazy" data-reveal>
           <ul data-reveal>
             <li>Persönliches Vorgespräch zu Ablauf und Musik</li>
             <li>Deine Wunschliste und No-Gos werden beachtet</li>
@@ -528,7 +541,7 @@ footer { background: var(--ink); color: #c9cacb; padding: 40px 0 110px; font-siz
   const bar = $("#bar");
   const seen = new Set();
   const bio = new IntersectionObserver((es) => { es.forEach((e) => (e.isIntersecting ? seen.add(e.target) : seen.delete(e.target))); bar.classList.toggle("off", seen.size > 0); }, { threshold: 0.15 });
-  [$(".hero__foot"), $("#booking")].forEach((el) => bio.observe(el));
+  [$(".hero__foot"), $("#booking"), $(".final")].forEach((el) => bio.observe(el));
 })();
 </script>
 <script type="module">
