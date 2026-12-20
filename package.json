@@ -1,0 +1,12 @@
+{
+  "name": "djjoma-website",
+  "private": true,
+  "description": "Website für DJ JOMA (djjoma.com)",
+  "scripts": {
+    "build": "esbuild src/booth.src.js --bundle --minify --format=esm --target=es2020 --legal-comments=none --outfile=public/js/booth.js"
+  },
+  "devDependencies": {
+    "esbuild": "0.24.0",
+    "three": "0.187.0"
+  }
+}

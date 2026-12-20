@@ -188,6 +188,37 @@ footer { border-top: 1px solid var(--line); padding: 34px 0 100px; color: var(--
 .foot { display: flex; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
 .soc { display: flex; gap: 20px; } .soc a { text-decoration: none; } .soc a:hover { color: var(--ink); }
 
+/* 3D-Pult: lange Scroll-Strecke, die Szene bleibt stehen, die Kamera fährt */
+.stage3d { position: relative; height: 520vh; }
+.stage3d__sticky { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; background: #0a1716; }
+.stage3d canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; opacity: 0; transition: opacity 1.2s var(--ease); }
+.stage3d.has3d canvas { opacity: 1; }
+.stage3d.no3d .stage3d__sticky { background: linear-gradient(180deg, rgba(10, 23, 22, .35), rgba(10, 23, 22, .9)), url("img/feed/crowd.webp") center / cover; }
+.stage3d__sticky::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(90deg, rgba(10, 23, 22, .78), rgba(10, 23, 22, 0) 62%), linear-gradient(0deg, rgba(10, 23, 22, .65), rgba(10, 23, 22, 0) 45%); }
+.s3-copy { position: absolute; z-index: 2; left: max(20px, calc((100vw - var(--wrap-w)) / 2)); bottom: 13vh; width: min(640px, calc(100vw - 40px)); }
+.s3-step { position: absolute; left: 0; bottom: 0; width: 100%; opacity: 0; transform: translateY(34px); transition: opacity .7s var(--ease), transform .7s var(--ease); pointer-events: none; }
+.s3-step.on { opacity: 1; transform: none; pointer-events: auto; }
+.s3-step h2 { font-size: clamp(46px, 7.2vw, 112px); margin-top: 12px; }
+.s3-step p { color: rgba(255, 255, 255, .84); margin-top: 16px; max-width: 30em; font-size: clamp(16px, 1.4vw, 19px); }
+.s3-step .btn { margin-top: 26px; }
+.s3-chip { display: inline-flex; align-items: center; gap: 10px; }
+.s3-chip i { width: 10px; height: 10px; border-radius: 50%; background: var(--c, var(--acc)); box-shadow: 0 0 14px var(--c, var(--acc)); }
+.s3-hint { position: absolute; z-index: 2; right: max(20px, calc((100vw - var(--wrap-w)) / 2)); bottom: 13vh; display: flex; align-items: center; gap: 10px; transition: opacity .5s; }
+.s3-hint b { width: 22px; height: 36px; border-radius: 12px; border: 2px solid rgba(255, 255, 255, .5); position: relative; }
+.s3-hint b::after { content: ""; position: absolute; left: 50%; top: 7px; width: 4px; height: 7px; margin-left: -2px; border-radius: 2px; background: #fff; animation: s3h 1.6s infinite; }
+@keyframes s3h { 60% { transform: translateY(10px); opacity: 0; } }
+.stage3d.past-intro .s3-hint { opacity: 0; }
+.s3-progress { position: absolute; z-index: 2; left: 0; right: 0; bottom: 0; height: 3px; background: rgba(255, 255, 255, .1); }
+.s3-progress i { display: block; height: 100%; background: var(--acc); transform-origin: left; transform: scaleX(0); }
+@media (max-width: 760px) { .s3-copy { bottom: calc(10vh + 72px); } .s3-hint { display: none; } .stage3d__sticky::after { background: linear-gradient(0deg, rgba(10, 23, 22, .9), rgba(10, 23, 22, .1) 70%); } }
+@media (prefers-reduced-motion: reduce) {
+  .stage3d { height: auto; }
+  .stage3d__sticky { position: relative; height: auto; min-height: 100svh; padding: 16vh 0 12vh; }
+  .s3-copy { position: relative; left: auto; bottom: auto; margin: 0 auto; width: min(var(--wrap-w), calc(100% - 40px)); }
+  .s3-step { position: relative; opacity: 1; transform: none; pointer-events: auto; margin-bottom: 44px; }
+  .s3-hint, .s3-progress { display: none; }
+}
+
 /* Feste Buchungsleiste auf dem Handy */
 .bar { display: none; }
 
@@ -224,7 +255,7 @@ footer { border-top: 1px solid var(--line); padding: 34px 0 100px; color: var(--
 <header class="nav" data-nav>
   <div class="k-wrap nav__in">
     <a class="logo" href="#top"><span class="sun" aria-hidden="true">✺</span>DJ JOMA</a>
-    <nav aria-label="Hauptmenü"><a href="#feed">Feed</a><a href="#booking">Booking</a><a href="#termine">Live</a></nav>
+    <nav aria-label="Hauptmenü"><a href="#pult">Pult</a><a href="#feed">Feed</a><a href="#booking">Booking</a><a href="#termine">Live</a></nav>
     <a class="btn" href="#booking">Jetzt buchen</a>
   </div>
 </header>
@@ -257,6 +288,21 @@ footer { border-top: 1px solid var(--line); padding: 34px 0 100px; color: var(--
 
   <div class="checker check-band" aria-hidden="true"></div>
   <div class="ticker" aria-hidden="true"><div class="ticker__t" id="tk"></div></div>
+
+  <section class="stage3d" id="pult" aria-labelledby="pult-h">
+    <div class="stage3d__sticky">
+      <canvas aria-hidden="true"></canvas>
+      <div class="s3-copy">
+        <div class="s3-step on"><span class="m">Am Pult</span><h2 id="pult-h">Hier <span class="hot">passiert's.</span></h2><p>Zwei Decks, ein Mixer, eine volle Tanzfläche. Scroll mit durch einen Abend mit JOMA.</p></div>
+        <div class="s3-step"><span class="m s3-chip" style="--c:#ff8a3d"><i></i>01 · Latin</span><h2>Reggaeton, Perreo, <span class="hot">Latin House.</span></h2><p>Von der ersten Dembow-Snare an ist die Tanzfläche voll.</p></div>
+        <div class="s3-step"><span class="m s3-chip" style="--c:#2fe08a"><i></i>02 · Afro</span><h2>Afrobeats und <span class="hot">Amapiano.</span></h2><p>Resident bei Afro Vibes Germany. Grooves, die nicht mehr loslassen.</p></div>
+        <div class="s3-step"><span class="m s3-chip" style="--c:#f4e11c"><i></i>03 · Dancehall</span><h2>Riddims bis <span class="hot">zum Schluss.</span></h2><p>Dazu Open Format für jede Crowd, vom Club bis zur Hochzeit.</p></div>
+        <div class="s3-step"><span class="m">Dein Event</span><h2>Dein Abend. <span class="hot">Sein Pult.</span></h2><a class="btn" href="#booking">Jetzt buchen <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div>
+      </div>
+      <div class="s3-hint m" aria-hidden="true"><b></b>Scrollen</div>
+      <div class="s3-progress" aria-hidden="true"><i></i></div>
+    </div>
+  </section>
 
   <section class="sec" id="feed" style="padding-bottom:0">
     <div class="k-wrap">
@@ -453,6 +499,35 @@ footer { border-top: 1px solid var(--line); padding: 34px 0 100px; color: var(--
   const bar = $("#bar");
   new IntersectionObserver(([e]) => bar.classList.toggle("off", e.isIntersecting), { threshold: .15 }).observe($("#booking"));
 })();
+</script>
+<script type="module">
+/* 3D-Pult: Fortschritt aus der Scrollposition, Szene erst laden, wenn sie in die Nähe kommt */
+const sec = document.getElementById("pult");
+if (sec) {
+  const RM = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const steps = [...sec.querySelectorAll(".s3-step")], bar = sec.querySelector(".s3-progress i");
+  let booth = null, loading = false, lastIdx = 0;
+  const prog = () => { const r = sec.getBoundingClientRect(), total = r.height - innerHeight; return total > 0 ? Math.min(1, Math.max(0, -r.top / total)) : 0; };
+  const onScroll = () => {
+    const p = prog();
+    if (!RM) {
+      const idx = Math.min(steps.length - 1, Math.floor(p * steps.length * 0.999));
+      if (idx !== lastIdx) { steps.forEach((s, i) => s.classList.toggle("on", i === idx)); lastIdx = idx; }
+      bar.style.transform = `scaleX(${p})`;
+      sec.classList.toggle("past-intro", p > 0.04);
+    }
+    if (booth) booth.setProgress(RM ? 0 : p);
+  };
+  addEventListener("scroll", onScroll, { passive: true }); onScroll();
+  const load = () => {
+    if (loading) return; loading = true;
+    import("./js/booth.js").then((m) => {
+      booth = m.initBooth(sec, { reducedMotion: RM, progress: RM ? 0 : prog() });
+      sec.classList.add(booth ? "has3d" : "no3d");
+    }).catch(() => sec.classList.add("no3d"));
+  };
+  new IntersectionObserver(([e]) => { if (e.isIntersecting) load(); if (booth) booth.setVisible(e.isIntersecting); }, { rootMargin: "100% 0px" }).observe(sec);
+}
 </script>
 </body>
 </html>
