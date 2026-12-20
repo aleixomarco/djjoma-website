@@ -1,13 +1,14 @@
 /*
  * DJ JOMA – 3D-Szene „Am Pult“
  * Pult mit zwei Decks und Mixer in echten Proportionen, DJ JOMA als animierte Figur mit seinem Kopf
- * aus dem Presskit, LED-Wand mit dem Presskit-Motiv, Boxen, Moving Heads, Laser, Crowd aus
+ * als 3D-Modell aus dem Presskit-Foto (tools/head), LED-Wand mit dem Presskit-Motiv, Boxen, Moving Heads, Laser, Crowd aus
  * menschlichen Silhouetten (ohne Gesicht) und ein Partner-Schild von idB.
  * Die Kamera fährt beim Scrollen durch fünf Einstellungen (Intro, Latin, Afro, Dancehall, Finale).
  *
- * Bauen:  npm install && npm run build   →  public/js/booth.js
- * Dateien, die die Szene nachlädt (relativ zur Seite): models/dj.glb, models/crowd.glb,
- * img/ci/head.webp, img/ci/wall.jpg, img/ci/logo-yellow.png, img/idb-logo.svg
+ * Bauen:  npm install && npm run build   →  public/js/booth.js (scripts/build.mjs hängt Prüfsummen an die Dateien,
+ *         damit Browser nach Änderungen nicht die alten Modelle/Texturen aus dem Cache nehmen)
+ * Dateien, die die Szene nachlädt (relativ zur Seite): models/dj.glb, models/crowd.glb, models/head.glb,
+ * img/ci/head-tex.webp, img/ci/wall.jpg, img/ci/logo-yellow.png, img/idb-logo.svg
  * Figur: Mixamo „X Bot“ (aus den three.js-Beispielen), Animationen entfernt, Bewegung hier im Code.
  */
 import {
@@ -15,7 +16,7 @@ import {
   BufferGeometry, BufferAttribute, BoxGeometry, CylinderGeometry, TorusGeometry, ConeGeometry, PlaneGeometry,
   MeshStandardMaterial, MeshBasicMaterial, PointsMaterial, CanvasTexture, AmbientLight, HemisphereLight,
   PointLight, SpotLight, AdditiveBlending, DoubleSide, SRGBColorSpace, ACESFilmicToneMapping, RepeatWrapping,
-  Vector2, Vector3, Quaternion, MathUtils, WebGLRenderTarget, HalfFloatType, Sprite, SpriteMaterial, TextureLoader, Box3,
+  Vector2, Vector3, Quaternion, MathUtils, WebGLRenderTarget, HalfFloatType, TextureLoader, Box3,
 } from "three";
 import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer.js";
 import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
@@ -43,14 +44,21 @@ const SHOTS = [
 ];
 const DJ_Z = -0.62;
 
+// Prüfsummen der nachgeladenen Dateien (beim Bauen eingesetzt, siehe scripts/build.mjs)
+const ASSET_V_MAP = typeof ASSET_V !== "undefined" ? ASSET_V : {};
+const asset = (p) => (ASSET_V_MAP[p] ? `${p}?v=${ASSET_V_MAP[p]}` : p);
+
 export function initBooth(section, opts = {}) {
   const canvas = section.querySelector("canvas");
   const RM = opts.reducedMotion;
+  let api = null; // wird ganz unten gesetzt; vorher darf nichts start() aufrufen
   const mobile = matchMedia("(max-width: 760px)").matches || matchMedia("(pointer: coarse)").matches;
+  // Glow (Bloom) nur am Desktop mit Animation; ohne Composer glättet der Renderer die Kanten selbst (MSAA)
+  const bloomOn = !mobile && !RM;
 
   let renderer;
   try {
-    renderer = new WebGLRenderer({ canvas, antialias: false, powerPreference: "high-performance" });
+    renderer = new WebGLRenderer({ canvas, antialias: !bloomOn, powerPreference: "high-performance" });
   } catch (e) {
     return null; // kein WebGL: die Seite zeigt den Fallback
   }
@@ -100,7 +108,7 @@ export function initBooth(section, opts = {}) {
     frontTex.needsUpdate = true;
   };
   drawFront(null);
-  loadImg("img/ci/logo-yellow.png").then(drawFront).catch(() => {});
+  loadImg(asset("img/ci/logo-yellow.png")).then(drawFront).catch(() => {});
   const frontMat = new MeshBasicMaterial({ map: frontTex, toneMapped: false });
   rig.add(at(new Mesh(new PlaneGeometry(2.8, 0.9), frontMat), 0, 0.475, 0.426));
   rig.add(at(new Mesh(new BoxGeometry(2.8, 0.018, 0.018), accent(1.5)), 0, 0.94, 0.43));
@@ -196,7 +204,7 @@ export function initBooth(section, opts = {}) {
     wallTex.dispose(); wallTex.needsUpdate = true;
     if (RM && api) start();
   };
-  loadImg("img/ci/wall.jpg").then(buildWall).catch(() => {});
+  loadImg(asset("img/ci/wall.jpg")).then(buildWall).catch(() => {});
   // Lichtbalken, der über die Wand läuft
   const sweepMat = new MeshBasicMaterial({ color: YEL.clone(), transparent: true, opacity: 0.25, blending: AdditiveBlending, depthWrite: false, toneMapped: false });
   const sweep = new Mesh(new PlaneGeometry(0.7, WALL_H), sweepMat); sweep.position.set(0, wall.position.y, -2.58); scene.add(sweep);
@@ -219,7 +227,7 @@ export function initBooth(section, opts = {}) {
     if (RM && api) start();
   };
   drawSign(null);
-  Promise.all([loadImg("img/idb-logo.svg"), document.fonts ? document.fonts.ready : null]).then(([l]) => drawSign(l)).catch(() => {});
+  Promise.all([loadImg(asset("img/idb-logo.svg")), document.fonts ? document.fonts.ready : null]).then(([l]) => drawSign(l)).catch(() => {});
   const sign = new Group(); scene.add(sign);
   const placeSign = (narrow) => { sign.position.set(narrow ? 1.75 : 4.6, narrow ? 3.7 : 2.6, narrow ? 0.2 : -0.9); sign.rotation.y = narrow ? -0.2 : -0.55; sign.scale.setScalar(narrow ? 0.95 : 1.35); };
   placeSign(false);
@@ -302,8 +310,46 @@ export function initBooth(section, opts = {}) {
 
   /* ---------- DJ JOMA ---------- */
   let dj = null;
+  // Kopf: aus dem frontalen Presskit-Foto gebautes 3D-Modell (Gesichtsrelief, Schädel, Ohren, Hinterkopf).
+  // Vorne ist das Foto selbst die Textur, hinten färben Vertexfarben Haar, Fade und Hals.
+  let headObj = null, headTexReady = false, headFailed = false;
+  // Fehlt Modell oder Textur, bleibt der Kopf der Figur stehen (nie ohne Kopf, nie als dunkle Maske)
+  const headFail = () => {
+    headFailed = true;
+    if (dj) { dj.b.Head.scale.setScalar(1); if (dj.holder) dj.holder.visible = false; }
+    if (RM) start();
+  };
+  const headTex = texLoader.load(asset("img/ci/head-tex.webp"), () => { headTexReady = true; mountHead(); if (RM) start(); }, undefined, headFail);
+  headTex.colorSpace = SRGBColorSpace; headTex.flipY = false; headTex.anisotropy = 4; // UVs nach glTF-Art (Ursprung oben links)
+  // Das Foto ist schon ausgeleuchtet: Albedo etwas zurücknehmen, sonst überstrahlt der Kopf im Spot (Bloom)
+  const headMat = new MeshStandardMaterial({ map: headTex, color: new Color(0.74, 0.74, 0.74), vertexColors: true, roughness: 0.85, metalness: 0, emissive: new Color(1, 1, 1), emissiveMap: headTex, emissiveIntensity: 0.1 });
+  // Eigenleuchten folgt den Vertexfarben, sonst würde der Hinterkopf weiß leuchten
+  headMat.onBeforeCompile = (sh) => {
+    sh.fragmentShader = sh.fragmentShader.replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\n#if defined( USE_COLOR ) || defined( USE_COLOR_ALPHA )\n  totalEmissiveRadiance *= vColor.rgb;\n#endif");
+  };
+  // Kopfmodell ist in echten Maßen (Meter, Ursprung = Halsschnitt, Gesicht nach +z), die Figur ist 1,80 m groß
+  const HEAD_SIZE = 1.03, HEAD_DY = -0.02;
+  const mountHead = () => {
+    if (!dj || !headObj || !headTexReady || headFailed || dj.headOn) return;
+    const { b, root, rest } = dj;
+    // in der Ruhepose ansetzen, damit der Kopf geradeaus schaut wie die Figur
+    rest.forEach((r, bone) => { bone.quaternion.copy(r.q); bone.position.copy(r.p); });
+    root.updateMatrixWorld(true);
+    const neck = b.Neck.getWorldPosition(V());
+    const holder = new Group(); holder.add(headObj);
+    holder.scale.setScalar(HEAD_SIZE); holder.position.set(neck.x, neck.y + HEAD_DY, neck.z);
+    scene.add(holder); holder.updateMatrixWorld(true);
+    b.Neck.attach(holder); // nickt mit dem Hals mit
+    b.Head.scale.setScalar(0.001); // Modellkopf erst jetzt ausblenden: die Figur steht nie ohne Kopf da
+    dj.holder = holder; dj.headOn = true;
+  };
+  loader.load(asset("models/head.glb"), (g) => {
+    g.scene.traverse((o) => { if (o.isMesh) o.material = headMat; });
+    g.scene.updateMatrixWorld(true);
+    headObj = g.scene; mountHead(); if (RM) start();
+  }, undefined, headFail);
   const djMat = new MeshStandardMaterial({ color: "#141515", roughness: 0.95, metalness: 0 }); // wie schwarzer Stoff
-  loader.load("models/dj.glb", (gltf) => {
+  loader.load(asset("models/dj.glb"), (gltf) => {
     const root = gltf.scene;
     root.traverse((o) => { if (o.isMesh) { o.material = djMat; o.frustumCulled = false; } });
     fitHeight(root, 1.8);
@@ -312,15 +358,11 @@ export function initBooth(section, opts = {}) {
     // zum Publikum (+z) drehen, falls das Modell andersherum steht
     if (frame3(b).fwd.z < 0) root.rotation.y += Math.PI;
     root.position.z = DJ_Z; root.updateMatrixWorld(true);
-    // Modellkopf und Hals ausblenden, dort sitzt der Kopf aus dem Presskit
-    if (b.Head) b.Head.scale.setScalar(0.001);
     const fr = frame3(b);
     const neg = fr.L.x < fr.R.x ? "Left" : "Right", pos = neg === "Left" ? "Right" : "Left"; // Arm auf der linken (−x) bzw. rechten Bildseite
     const rest = new Map(); root.traverse((o) => { if (o.isBone) rest.set(o, { q: o.quaternion.clone(), p: o.position.clone() }); });
-    const headTex = texLoader.load("img/ci/head3d.webp", () => { if (RM) start(); }); headTex.colorSpace = SRGBColorSpace;
-    const head = new Sprite(new SpriteMaterial({ map: headTex, transparent: true, alphaTest: 0.08, color: new Color(0.93, 0.93, 0.93) }));
-    head.center.set(0.5, 0.12); head.scale.set(0.34 * (410 / 470), 0.34, 1); scene.add(head);
-    dj = { root, b, rest, head, neg, pos, lT: JOG.L.clone(), rT: new Vector3(0.05, 1.04, -0.08) };
+    dj = { root, b, rest, neg, pos, lT: JOG.L.clone(), rT: new Vector3(0.05, 1.04, -0.08), headOn: false, holder: null };
+    mountHead(); // ersetzt den Modellkopf, sobald Kopfmodell und Textur geladen sind
     if (RM) start();
   }, undefined, () => {});
 
@@ -328,7 +370,7 @@ export function initBooth(section, opts = {}) {
   const crowdMeshes = [], people = [];
   const CN = mobile ? 42 : 110;
   const crowdMat = new MeshStandardMaterial({ color: "#131414", roughness: 0.85, metalness: 0.05 });
-  loader.load("models/crowd.glb", (gltf) => {
+  loader.load(asset("models/crowd.glb"), (gltf) => {
     const root = gltf.scene; fitHeight(root, 1.72); root.updateMatrixWorld(true);
     const b = findBones(root);
     const rest = new Map(); root.traverse((o) => { if (o.isBone) rest.set(o, o.quaternion.clone()); });
@@ -377,7 +419,6 @@ export function initBooth(section, opts = {}) {
   }, undefined, () => {});
 
   /* ---------- Nachbearbeitung (Glow) ---------- */
-  const bloomOn = !mobile;
   let composer = null, bloom = null;
   if (bloomOn) {
     composer = new EffectComposer(renderer, new WebGLRenderTarget(1, 1, { type: HalfFloatType, samples: 4 }));
@@ -388,12 +429,31 @@ export function initBooth(section, opts = {}) {
   }
 
   /* ---------- Größe ---------- */
-  let api = null; // wird unten gesetzt; size() darf start() erst danach aufrufen
+  // Niedriges Querformat (Handy quer): die feste Kopfzeile deckt viel ab. In der frontalen Nahaufnahme wird das Bild
+  // deshalb um bis zu die halbe Leistenhöhe nach unten geschoben (Kopf nicht unter der Leiste); in den anderen
+  // Einstellungen nicht, sonst rutscht der DJ in die Überschrift.
+  let viewW = 0, viewH = 0, viewFov = 42, insetMax = 0, insetNow = -1, lastClose = 0;
+  const applyView = (inset) => {
+    if (Math.abs(inset - insetNow) < 0.5) return;
+    insetNow = inset;
+    if (inset >= 0.5) {
+      const fullH = viewH + inset;
+      cam.aspect = viewW / fullH;
+      cam.fov = MathUtils.radToDeg(2 * Math.atan(Math.tan(MathUtils.degToRad(viewFov / 2)) * fullH / viewH));
+      cam.setViewOffset(viewW, fullH, 0, 0, viewW, viewH);
+    } else {
+      cam.clearViewOffset(); cam.aspect = viewW / viewH; cam.fov = viewFov;
+    }
+    cam.updateProjectionMatrix();
+  };
   const size = () => {
     const w = canvas.clientWidth, h = canvas.clientHeight;
     if (!w || !h) return;
     renderer.setSize(w, h, false);
-    cam.aspect = w / h; cam.fov = w / h < 0.8 ? 60 : 42; cam.updateProjectionMatrix();
+    viewW = w; viewH = h; viewFov = w / h < 0.8 ? 60 : 42;
+    const navH = (document.querySelector(".nav") || {}).offsetHeight || 0;
+    insetMax = h < 520 && w / h > 1.4 ? Math.min(navH, h * 0.25) : 0;
+    insetNow = -1; applyView(insetMax * lastClose);
     placeSign(w / h < 0.8);
     if (composer) composer.setSize(w, h);
     if (RM && api) start(); // ohne Animation: nach jeder Größenänderung einmal neu zeichnen
@@ -405,7 +465,7 @@ export function initBooth(section, opts = {}) {
   let progress = opts.progress || 0, shown = progress, visible = opts.visible ?? true, running = false, last = 0, t = 0, beatT = 0.5;
   let mx = 0, my = 0, sx = 0, sy = 0;
   if (!RM) addEventListener("pointermove", (e) => { mx = e.clientX / innerWidth - 0.5; my = e.clientY / innerHeight - 0.5; }, { passive: true });
-  const curColor = YEL.clone(), tmp = new Color(), pA = V(), pB = V(), lA = V(), lB = V(), look = V(), hp = V(), lp = V(), rp = V(), sL = V(), sR = V();
+  const curColor = YEL.clone(), tmp = new Color(), pA = V(), pB = V(), lA = V(), lB = V(), look = V(), lp = V(), rp = V(), sL = V(), sR = V();
   const ease = (x) => x * x * (3 - 2 * x);
 
   const animateDJ = (dt, kick, ph) => {
@@ -440,11 +500,8 @@ export function initBooth(section, opts = {}) {
     const shN = N === "Left" ? fr.L : fr.R, shP = N === "Left" ? fr.R : fr.L, outN = N === "Left" ? fr.outL : fr.outR, outP = N === "Left" ? fr.outR : fr.outL;
     solveArm(b[N + "Arm"], b[N + "ForeArm"], b[N + "Hand"], dj.lT, poleFor(shN, outN, fr.fwd));
     solveArm(b[P + "Arm"], b[P + "ForeArm"], b[P + "Hand"], dj.rT, poleFor(shP, outP, fr.fwd));
-    // Kopf aus dem Presskit sitzt auf dem Hals und nickt im Takt
-    (b.Neck || b.Head).getWorldPosition(hp); hp.y -= 0.045; hp.z += 0.11;
-    dj.head.position.copy(hp);
-    dj.head.material.rotation = RM ? 0 : Math.sin(t * 0.9) * 0.06;
-    dj.head.material.color.setScalar(0.88 + kick * 0.1);
+    // Gesicht bleibt im Bühnenlicht lesbar, pulsiert leicht mit dem Beat
+    headMat.emissiveIntensity = 0.1 + kick * 0.04;
   };
 
   function frame(now) {
@@ -456,6 +513,7 @@ export function initBooth(section, opts = {}) {
     const f = MathUtils.clamp((MathUtils.clamp(shown, 0, 1) * SHOTS.length - 0.5) / (SHOTS.length - 1), 0, 1) * (SHOTS.length - 1),
       i0 = Math.min(SHOTS.length - 2, Math.floor(f)), k = ease(f - i0);
     const close = Math.min(1, Math.max(0, 1 - Math.abs(f - 2) / 1.2));
+    lastClose = close; applyView(insetMax * close);
     pA.fromArray(SHOTS[i0].p); pB.fromArray(SHOTS[i0 + 1].p); lA.fromArray(SHOTS[i0].t); lB.fromArray(SHOTS[i0 + 1].t);
     sx += (mx - sx) * 0.05; sy += (my - sy) * 0.05;
     cam.position.lerpVectors(pA, pB, k); cam.position.x += sx * 0.5 * (1 - close * 0.7); cam.position.y -= sy * 0.25 * (1 - close * 0.7);
@@ -508,7 +566,8 @@ export function initBooth(section, opts = {}) {
     crowdMeshes.forEach((m) => { m.instanceMatrix.needsUpdate = true; });
     animateDJ(dt, kick, ph);
     dust.rotation.y = t * 0.015;
-    if (bloom) bloom.strength = (0.55 + kick * 0.25) * (1 - close * 0.35);
+    // in allen Nahaufnahmen nur wirklich Helles glühen lassen (LEDs), nicht das beleuchtete Gesicht
+    if (bloom) { bloom.strength = (0.55 + kick * 0.25) * (1 - close * 0.35); bloom.threshold = 0.82 + 0.1 * (1 - wide); }
 
     if (composer) composer.render(); else renderer.render(scene, cam);
     if (!RM) requestAnimationFrame(frame); else running = false;

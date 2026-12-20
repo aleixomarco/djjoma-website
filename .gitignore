@@ -2,3 +2,9 @@
 node_modules/
 .wrangler/
 .dev.vars
+
+# Werkzeug für den 3D-Kopf
+tools/head/face_landmarker.task
+tools/head/out/
+tools/head/.venv/
+.venv/
