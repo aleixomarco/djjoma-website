@@ -11,7 +11,7 @@ import {
   BufferGeometry, BufferAttribute, BoxGeometry, CylinderGeometry, SphereGeometry, TorusGeometry, ConeGeometry,
   PlaneGeometry, MeshStandardMaterial, MeshBasicMaterial, PointsMaterial, CanvasTexture, AmbientLight,
   HemisphereLight, PointLight, SpotLight, AdditiveBlending, DoubleSide, SRGBColorSpace, ACESFilmicToneMapping,
-  RepeatWrapping, Vector2, Vector3, MathUtils,
+  RepeatWrapping, Vector2, Vector3, MathUtils, WebGLRenderTarget, HalfFloatType,
 } from "three";
 import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer.js";
 import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
@@ -44,11 +44,11 @@ export function initBooth(section, opts = {}) {
 
   let renderer;
   try {
-    renderer = new WebGLRenderer({ canvas, antialias: !mobile, powerPreference: "high-performance" });
+    renderer = new WebGLRenderer({ canvas, antialias: false, powerPreference: "high-performance" });
   } catch (e) {
     return null; // kein WebGL: die Seite zeigt den Fallback
   }
-  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, mobile ? 1.4 : 1.75));
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, mobile ? 1.4 : 1.25));
   renderer.outputColorSpace = SRGBColorSpace;
   renderer.toneMapping = ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
@@ -218,7 +218,8 @@ export function initBooth(section, opts = {}) {
   const people = [];
   for (let i = 0; i < CN; i++) {
     const z = 2.9 + ((i * 37) % 50) / 10, x = (((i * 53) % 120) / 10 - 6) * (0.7 + z / 18);
-    people.push({ x, z, s: 0.78 + ((i * 17) % 22) / 100, ph: (i * 0.618) % 1 });
+    const xx = Math.abs(x) < 1.6 && z < 5.5 ? x + Math.sign(x || 1) * 1.8 : x;
+    people.push({ x: xx, z, s: 0.78 + ((i * 17) % 22) / 100, ph: (i * 0.618) % 1 });
   }
   scene.add(crowdB, crowdH);
   const PN = mobile ? 500 : 1400, pos = new Float32Array(PN * 3);
@@ -231,7 +232,7 @@ export function initBooth(section, opts = {}) {
   const bloomOn = !mobile;
   let composer = null, bloom = null;
   if (bloomOn) {
-    composer = new EffectComposer(renderer);
+    composer = new EffectComposer(renderer, new WebGLRenderTarget(1, 1, { type: HalfFloatType, samples: 4 }));
     composer.addPass(new RenderPass(scene, cam));
     bloom = new UnrealBloomPass(new Vector2(256, 256), 0.6, 0.5, 0.28);
     composer.addPass(bloom);
@@ -239,20 +240,22 @@ export function initBooth(section, opts = {}) {
   }
 
   /* ---------- Größe ---------- */
+  let api = null; // wird unten gesetzt; size() darf start() erst danach aufrufen
   const size = () => {
     const w = canvas.clientWidth, h = canvas.clientHeight;
     if (!w || !h) return;
     renderer.setSize(w, h, false);
     cam.aspect = w / h; cam.fov = w / h < 0.8 ? 58 : 42; cam.updateProjectionMatrix();
-    if (composer) { composer.setSize(w, h); bloom.resolution.set(w / 2, h / 2); }
+    if (composer) composer.setSize(w, h);
+    if (RM && api) start(); // ohne Animation: nach jeder Größenänderung einmal neu zeichnen
   };
   size();
   const ro = new ResizeObserver(size); ro.observe(canvas);
 
   /* ---------- Steuerung ---------- */
-  let progress = opts.progress || 0, shown = progress, visible = true, running = false, last = 0, t = 0, beatT = 0;
+  let progress = opts.progress || 0, shown = progress, visible = opts.visible ?? true, running = false, last = 0, t = 0, beatT = 0;
   let mx = 0, my = 0, sx = 0, sy = 0;
-  addEventListener("pointermove", (e) => { mx = e.clientX / innerWidth - 0.5; my = e.clientY / innerHeight - 0.5; }, { passive: true });
+  if (!RM) addEventListener("pointermove", (e) => { mx = e.clientX / innerWidth - 0.5; my = e.clientY / innerHeight - 0.5; }, { passive: true });
   const curColor = MINT.clone(), tmp = new Color(), pA = new Vector3(), pB = new Vector3(), tA = new Vector3(), tB = new Vector3(), look = new Vector3();
   const ease = (x) => x * x * (3 - 2 * x);
 
@@ -262,7 +265,7 @@ export function initBooth(section, opts = {}) {
     if (!RM) t += dt;
     shown += (progress - shown) * Math.min(1, dt * 4 || 1);
     // Abschnitt und Zwischenwert
-    const f = MathUtils.clamp(shown, 0, 1) * (SHOTS.length - 1), i0 = Math.min(SHOTS.length - 2, Math.floor(f)), k = ease(f - i0);
+    const f = MathUtils.clamp((MathUtils.clamp(shown, 0, 1) * SHOTS.length - 0.5) / (SHOTS.length - 1), 0, 1) * (SHOTS.length - 1), i0 = Math.min(SHOTS.length - 2, Math.floor(f)), k = ease(f - i0);
     const close = Math.min(1, Math.max(0, 1 - Math.abs(f - 2) / 1.2)); // 1 = mitten in den Nahaufnahmen
     pA.fromArray(SHOTS[i0].p); pB.fromArray(SHOTS[i0 + 1].p); tA.fromArray(SHOTS[i0].t); tB.fromArray(SHOTS[i0 + 1].t);
     sx += (mx - sx) * 0.05; sy += (my - sy) * 0.05;
@@ -273,7 +276,7 @@ export function initBooth(section, opts = {}) {
     tmp.copy(STEPS[i0].c).lerp(STEPS[i0 + 1].c, k); curColor.lerp(tmp, 0.08);
     const bpm = MathUtils.lerp(STEPS[i0].bpm, STEPS[i0 + 1].bpm, k);
     beatT += RM ? 0 : dt * bpm / 60;
-    const ph = beatT % 1, kick = Math.exp(-ph * 7), bar = Math.floor(beatT) % 4;
+    const ph = beatT % 1, kick = RM ? 0.15 : Math.exp(-ph * 7), bar = Math.floor(beatT) % 4;
 
     accentMats.forEach((m) => m.color.copy(curColor).multiplyScalar(m.userData.k * (0.75 + kick * 0.6)));
     wash.color.copy(curColor); wash.intensity = (14 + kick * 30) * (1 - close * 0.5);
@@ -305,7 +308,8 @@ export function initBooth(section, opts = {}) {
     wall.instanceColor.needsUpdate = true;
     // Moving Heads und Laser
     heads.forEach((h, n) => { h.rotation.z = Math.sin(t * 0.9 + n * 0.8) * 0.55; h.rotation.x = 0.35 + Math.sin(t * 0.7 + n) * 0.3; });
-    beams.forEach((b, n) => { b.material.color.copy(curColor); b.material.opacity = (0.045 + kick * 0.07 + (n % 2 === bar % 2 ? 0.025 : 0)) * (1 - close * 0.8); });
+    const wide = Math.max(0, 1 - Math.min(f, SHOTS.length - 1 - f) / 0.6); // 1 = Intro/Finale
+    beams.forEach((b, n) => { b.visible = wide > 0.01; b.material.color.copy(curColor); b.material.opacity = (0.045 + kick * 0.07 + (n % 2 === bar % 2 ? 0.025 : 0)) * wide; });
     const lOn = (stepIdx >= 2 ? 1 : stepIdx === 0 ? 0.5 : 0.25) * (1 - close * 0.9);
     laserList.forEach((l, n) => {
       const a = (n / (laserList.length - 1) - 0.5) * 1.5;
@@ -327,8 +331,8 @@ export function initBooth(section, opts = {}) {
   };
   const start = () => { if (!running && visible) { running = true; last = 0; requestAnimationFrame(frame); } };
 
-  const api = {
-    setProgress(p) { progress = p; if (RM) start(); },
+  api = {
+    setProgress(p) { if (p === progress) return; progress = p; if (RM) start(); },
     setVisible(v) { visible = v; if (v) start(); },
     dispose() { visible = false; ro.disconnect(); renderer.dispose(); },
   };

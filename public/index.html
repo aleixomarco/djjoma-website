@@ -189,7 +189,7 @@ footer { border-top: 1px solid var(--line); padding: 34px 0 100px; color: var(--
 .soc { display: flex; gap: 20px; } .soc a { text-decoration: none; } .soc a:hover { color: var(--ink); }
 
 /* 3D-Pult: lange Scroll-Strecke, die Szene bleibt stehen, die Kamera fährt */
-.stage3d { position: relative; height: 520vh; }
+.stage3d { position: relative; height: 520vh; background: #0a1716; }
 .stage3d__sticky { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; background: #0a1716; }
 .stage3d canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; opacity: 0; transition: opacity 1.2s var(--ease); }
 .stage3d.has3d canvas { opacity: 1; }
@@ -210,13 +210,15 @@ footer { border-top: 1px solid var(--line); padding: 34px 0 100px; color: var(--
 .stage3d.past-intro .s3-hint { opacity: 0; }
 .s3-progress { position: absolute; z-index: 2; left: 0; right: 0; bottom: 0; height: 3px; background: rgba(255, 255, 255, .1); }
 .s3-progress i { display: block; height: 100%; background: var(--acc); transform-origin: left; transform: scaleX(0); }
-@media (max-width: 760px) { .s3-copy { bottom: calc(10vh + 72px); } .s3-hint { display: none; } .stage3d__sticky::after { background: linear-gradient(0deg, rgba(10, 23, 22, .9), rgba(10, 23, 22, .1) 70%); } }
+@media (max-width: 760px) { .s3-copy { bottom: calc(10vh + 72px); } .s3-hint { display: none; } .s3-step .btn { display: none; } .stage3d__sticky::after { background: linear-gradient(0deg, rgba(10, 23, 22, .9), rgba(10, 23, 22, .1) 70%); } }
 @media (prefers-reduced-motion: reduce) {
   .stage3d { height: auto; }
   .stage3d__sticky { position: relative; height: auto; min-height: 100svh; padding: 16vh 0 12vh; }
   .s3-copy { position: relative; left: auto; bottom: auto; margin: 0 auto; width: min(var(--wrap-w), calc(100% - 40px)); }
   .s3-step { position: relative; opacity: 1; transform: none; pointer-events: auto; margin-bottom: 44px; }
   .s3-hint, .s3-progress { display: none; }
+  .stage3d__sticky::after { background: rgba(10, 23, 22, .74); }
+  .s3-copy { z-index: 3; }
 }
 
 /* Feste Buchungsleiste auf dem Handy */
@@ -501,32 +503,33 @@ footer { border-top: 1px solid var(--line); padding: 34px 0 100px; color: var(--
 })();
 </script>
 <script type="module">
-/* 3D-Pult: Fortschritt aus der Scrollposition, Szene erst laden, wenn sie in die Nähe kommt */
+/* 3D-Pult: Fortschritt aus der Scrollposition, Szene erst laden, wenn sie in die Nähe kommt, nur zeichnen, solange sie sichtbar ist */
 const sec = document.getElementById("pult");
 if (sec) {
   const RM = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const steps = [...sec.querySelectorAll(".s3-step")], bar = sec.querySelector(".s3-progress i");
-  let booth = null, loading = false, lastIdx = 0;
+  let booth = null, loading = false, lastIdx = -1, vis = false;
   const prog = () => { const r = sec.getBoundingClientRect(), total = r.height - innerHeight; return total > 0 ? Math.min(1, Math.max(0, -r.top / total)) : 0; };
   const onScroll = () => {
+    if (RM) return; // ohne Animation: alle Schritte untereinander, Szene bleibt in der Totalen
     const p = prog();
-    if (!RM) {
-      const idx = Math.min(steps.length - 1, Math.floor(p * steps.length * 0.999));
-      if (idx !== lastIdx) { steps.forEach((s, i) => s.classList.toggle("on", i === idx)); lastIdx = idx; }
-      bar.style.transform = `scaleX(${p})`;
-      sec.classList.toggle("past-intro", p > 0.04);
-    }
-    if (booth) booth.setProgress(RM ? 0 : p);
+    const idx = Math.min(steps.length - 1, Math.floor(p * steps.length * 0.999));
+    if (idx !== lastIdx) { steps.forEach((s, i) => { const on = i === idx; s.classList.toggle("on", on); s.inert = !on; }); lastIdx = idx; }
+    bar.style.transform = `scaleX(${p})`;
+    sec.classList.toggle("past-intro", p > 0.04);
+    if (booth) booth.setProgress(p);
   };
   addEventListener("scroll", onScroll, { passive: true }); onScroll();
   const load = () => {
     if (loading) return; loading = true;
     import("./js/booth.js").then((m) => {
-      booth = m.initBooth(sec, { reducedMotion: RM, progress: RM ? 0 : prog() });
+      booth = m.initBooth(sec, { reducedMotion: RM, progress: RM ? 0 : prog(), visible: vis });
       sec.classList.add(booth ? "has3d" : "no3d");
     }).catch(() => sec.classList.add("no3d"));
   };
-  new IntersectionObserver(([e]) => { if (e.isIntersecting) load(); if (booth) booth.setVisible(e.isIntersecting); }, { rootMargin: "100% 0px" }).observe(sec);
+  // früh laden (eine Bildschirmhöhe vorher), aber nur zeichnen, solange der Abschnitt wirklich zu sehen ist
+  new IntersectionObserver(([e]) => { if (e.isIntersecting) load(); }, { rootMargin: "100% 0px" }).observe(sec);
+  new IntersectionObserver(([e]) => { vis = e.isIntersecting; if (booth) booth.setVisible(vis); }).observe(sec);
 }
 </script>
 </body>
