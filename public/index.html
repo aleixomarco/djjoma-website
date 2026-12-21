@@ -47,6 +47,7 @@ button { font: inherit; color: inherit; cursor: pointer; background: none; borde
 h1, h2, h3, p { margin: 0; }
 ul { margin: 0; padding: 0; list-style: none; }
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; border-radius: 4px; }
+.dark, .stage3d, .pcard, footer, .bar { --focus: var(--yel); }
 ::selection { background: var(--yel); color: var(--ink); }
 .wrap { width: min(var(--wrap-w), 100% - 40px); margin-inline: auto; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
@@ -206,7 +207,7 @@ input::placeholder, textarea::placeholder { color: #6e7173; }
 .played { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 24px; }
 .live .played__t { margin-top: 28px; font-size: 15px; color: var(--yel); }
 .played__t + .played { margin-top: 12px; }
-.played span { padding: 10px 16px; border: 2px solid #f1f1ef; font: 800 17px/1 "Barlow Condensed", sans-serif; text-transform: uppercase; letter-spacing: .04em; }
+.played li { padding: 10px 16px; border: 2px solid #f1f1ef; font: 800 17px/1 "Barlow Condensed", sans-serif; text-transform: uppercase; letter-spacing: .04em; }
 .live__cta { margin-top: 30px; display: flex; gap: 14px; flex-wrap: wrap; }
 .live__pic { position: relative; }
 .live__pic img { position: relative; width: min(364px, 100%); margin: 0 auto; border: 8px solid #fff; transform: rotate(-2deg); filter: grayscale(1) contrast(1.1); }
@@ -238,6 +239,7 @@ footer { background: var(--ink); color: #c9cacb; padding: 40px 0 110px; font-siz
 .foot img { height: 30px; width: auto; }
 .foot nav { display: flex; gap: 20px; flex-wrap: wrap; }
 .foot a { text-decoration: none; display: inline-block; padding: 10px 0; } .foot a:hover { color: #fff; }
+.foot span a { text-decoration: underline; text-underline-offset: 3px; }
 .contact a { padding: 8px 0; }
 
 /* Feste Buchungsleiste auf dem Handy */
@@ -476,8 +478,8 @@ footer { background: var(--ink); color: #c9cacb; padding: 40px 0 110px; font-siz
         <span class="lbl" style="color:var(--yel)" data-reveal>Live erleben</span>
         <h2 class="t" data-reveal style="--d:.05s">Resident bei <span style="color:var(--yel)">Afro Vibes</span></h2>
         <p data-reveal style="--d:.08s">JOMA ist Resident-DJ bei Afro Vibes Germany. Die nächsten Partys und alle Infos gibt es direkt auf Instagram.</p>
-        <p class="lbl played__t" data-reveal style="--d:.1s">Gespielt bei</p>
-        <div class="played" data-reveal style="--d:.11s"><span>Afro Vibes Germany</span><span>Baile.de</span><span>Abra Kad Abra Open Air</span><span>Afrosync</span><span>Tropa Funk</span></div>
+        <p class="lbl played__t" id="played-t" data-reveal style="--d:.1s">Gespielt bei</p>
+        <ul class="played" aria-labelledby="played-t" data-reveal style="--d:.11s"><li>Afro Vibes Germany</li><li>Baile.de</li><li>Abra Kad Abra Open Air</li><li>Afrosync</li><li>Tropa Funk</li></ul>
         <div class="live__cta" data-reveal style="--d:.14s"><a class="btn" href="https://www.instagram.com/afrovibes.germany/" target="_blank" rel="noopener">@afrovibes.germany</a><a class="btn btn--ink" href="https://www.instagram.com/djjoma18/" target="_blank" rel="noopener" style="border-color:#f1f1ef">@djjoma18</a></div>
       </div>
       <div class="live__pic" data-reveal>
@@ -588,14 +590,16 @@ footer { background: var(--ink); color: #c9cacb; padding: 40px 0 110px; font-siz
       $("#doneP").textContent = `Deine Anfrage für ${KIND[kind]} am ${dateTxt} in ${data.Ort} ist angekommen. DJ JOMA meldet sich so schnell wie möglich bei dir.`;
       fc.classList.add("sent"); fc.scrollIntoView({ behavior: RM ? "auto" : "smooth", block: "center" });
     } catch (x) {
-      if (x.message === "email") err.textContent = "Bitte prüfe deine E-Mail-Adresse.";
+      if (x.message === "email") { err.textContent = "Bitte prüfe deine E-Mail-Adresse."; $("#mail").focus(); }
       else {
         /* Angaben nicht verlieren: fertige Mail mit allen Daten anbieten, dazu die Instagram-DM */
-        const body = ["Anlass", "Datum", "Ort", "Nachricht", "Name", "E-Mail", "Telefon"].filter((k) => data[k]).map((k) => `${k}: ${data[k]}`).join("\n");
+        const short = (v) => (v.length > 1000 ? `${v.slice(0, 1000)} … (gekürzt)` : v);
+        const body = ["Anlass", "Datum", "Ort", "Nachricht", "Name", "E-Mail", "Telefon"].filter((k) => data[k]).map((k) => `${k}: ${short(data[k])}`).join("\r\n");
         const mailto = `mailto:dj18joma@gmx.de?subject=${encodeURIComponent(data._subject)}&body=${encodeURIComponent(body)}`;
-        const wa = `https://wa.me/491732875932?text=${encodeURIComponent(`${data._subject}\n\n${body}`)}`;
+        const wa = `https://wa.me/491732875932?text=${encodeURIComponent(`${data._subject}\n\n${body.replace(/\r\n/g, "\n")}`)}`;
         const a = (href, text, ext) => { const l = document.createElement("a"); l.href = href; l.textContent = text; if (ext) { l.target = "_blank"; l.rel = "noopener"; } return l; };
         err.replaceChildren("Das hat leider nicht geklappt. Schick deine Anfrage einfach per ", a(wa, "WhatsApp", true), " oder ", a(mailto, "E-Mail"), ", beides ist schon ausgefüllt. Oder schreib JOMA ", a("https://ig.me/m/djjoma18", "auf Instagram", true), ".");
+        err.tabIndex = -1; err.focus({ preventScroll: true });
       }
       err.classList.add("show");
     } finally { btn.disabled = false; btn.textContent = label; }

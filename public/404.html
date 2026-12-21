@@ -47,15 +47,16 @@ h1, h2, p { margin: 0; }
 .doc { width: min(820px, 100% - 40px); margin-inline: auto; }
 .back { text-decoration: none; }
 .back:hover { color: var(--grey); }
-.doc h1 { margin: 16px 0 30px; font: 400 clamp(44px, 8vw, 92px)/.98 "Marker", sans-serif; text-transform: uppercase; letter-spacing: -.01em; overflow-wrap: anywhere; }
+.doc h1 { margin: 16px 0 30px; font: 400 min(clamp(44px, 8vw, 92px), 12vw)/.98 "Marker", sans-serif; text-transform: uppercase; letter-spacing: -.01em; overflow-wrap: anywhere; }
 .hl { background: linear-gradient(transparent 58%, var(--yel) 58% 92%, transparent 92%); padding: 0 .08em; }
 .sheet { background: #f7f7f5; border: 2px solid var(--ink); box-shadow: 8px 8px 0 var(--ink); padding: clamp(22px, 5vw, 50px); }
 .sheet h2 { margin: 30px 0 8px; font: 800 clamp(21px, 2.6vw, 26px)/1.15 "Barlow Condensed", sans-serif; text-transform: uppercase; letter-spacing: .02em; }
 .sheet h2:first-child { margin-top: 0; }
-.sheet p { color: #2a2c2d; overflow-wrap: anywhere; }
+.sheet p { color: #2a2c2d; max-width: 36em; overflow-wrap: anywhere; }
 .sheet p + p { margin-top: 10px; }
-.sheet a { text-decoration-color: var(--yel); text-decoration-thickness: 3px; text-underline-offset: 3px; }
-.sheet a:hover { text-decoration-color: var(--ink); }
+.sheet a { text-decoration-color: var(--ink); text-decoration-thickness: 2px; text-underline-offset: .22em; text-decoration-skip-ink: none; }
+.sheet a:hover { background: var(--yel); }
+.nw { white-space: nowrap; }
 .stand { margin-top: 30px; padding-top: 16px; border-top: 1px solid var(--line); font-size: 15px; color: var(--grey); }
 
 /* 404 */
@@ -64,17 +65,17 @@ h1, h2, p { margin: 0; }
 .nf__cta { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 34px; }
 
 /* Fußzeile wie auf der Startseite */
-footer { background: var(--ink); color: #c9cacb; padding: 40px 0; font-size: 15px; }
+footer { --focus: var(--yel); background: var(--ink); color: #c9cacb; padding: 40px 0; font-size: 15px; }
 .foot { display: flex; justify-content: space-between; gap: 20px; flex-wrap: wrap; align-items: center; }
 .foot img { height: 30px; width: auto; }
 .foot nav { display: flex; gap: 20px; flex-wrap: wrap; }
 .foot a { text-decoration: none; display: inline-block; padding: 10px 0; }
 .foot a:hover, .foot a[aria-current] { color: #fff; }
+.foot span a { text-decoration: underline; text-underline-offset: 3px; }
 
 @media (max-width: 760px) {
-  .top__in { height: 64px; }
   .top__logo img { height: 28px; }
-  .top .btn { height: 42px; padding: 0 16px; font-size: 16px; }
+  .top .btn { height: 42px; padding: 0 16px; font-size: 15px; }
   .sheet { box-shadow: 6px 6px 0 var(--ink); }
   .sheet h2 { margin-top: 26px; }
 }
