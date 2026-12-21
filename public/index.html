@@ -305,6 +305,7 @@ footer { background: var(--ink); color: #c9cacb; padding: 40px 0 110px; font-siz
   .s3-hint, .s3-progress { display: none; }
 }
 </style>
+<noscript><style>[data-reveal] { opacity: 1; transform: none; }</style></noscript>
 </head>
 <body>
 <!-- Pinselkante für die gelben Flächen -->
@@ -560,6 +561,7 @@ footer { background: var(--ink); color: #c9cacb; padding: 40px 0 110px; font-siz
     const mail = $("#mail"), consent = $("#consent");
     const miss = [day, $("#city"), $("#name"), mail].find((x) => !x.value.trim());
     if (miss) { miss.focus(); miss.style.borderColor = "#b3261e"; setTimeout(() => (miss.style.borderColor = ""), 1600); return; }
+    if (day.value < day.min) { day.focus(); err.textContent = "Bitte wähle ein Datum ab heute."; err.classList.add("show"); return; }
     if (!mail.checkValidity()) { mail.focus(); err.textContent = "Bitte prüfe deine E-Mail-Adresse."; err.classList.add("show"); return; }
     if (!consent.checked) { consent.focus(); err.textContent = "Bitte bestätige noch die Einwilligung zum Datenschutz."; err.classList.add("show"); return; }
     const d = new Date(day.value + "T12:00"), dateTxt = d.toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
