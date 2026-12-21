@@ -23,7 +23,7 @@ PAD = 90
 K_SKULL_FRONT = 0.6   # wie stark Stirn/Haar nach vorn gewölbt werden
 K_SKULL_BACK = 1.08   # Tiefe des Hinterkopfs
 K_NECK_FRONT, K_NECK_BACK = 0.62, 0.66
-EAR_K = 0.9           # Ohren laufen nach außen hin nach hinten
+EAR_K = 0.6           # Ohren laufen nach außen hin nach hinten (kleiner = mehr Ohrbreite von vorn, wie auf dem Foto)
 BAND = 12             # Randstreifen der Textur, der in die Hinterkopffarbe übergeht (px im Foto)
 OVAL = [10, 338, 297, 332, 284, 251, 389, 356, 454, 323, 361, 288, 397, 365, 379, 378, 400, 377, 152, 148, 176, 149, 150, 136, 172, 58, 132, 93, 234, 127, 162, 21, 54, 103, 67, 109]
 
@@ -88,7 +88,11 @@ img = np.where(hole[..., None] > 0, np.clip(filled * 0.92 + grain, 0, 255), rgb.
 chin_y = float(ly[152]); jaw_y = float(np.mean(ly[[172, 397]]))
 _w = {y: (person[y].nonzero()[0].max() - person[y].nonzero()[0].min()) for y in range(int(chin_y) - 40, int(chin_y) + 160) if person[y].any()}
 _neck = float(np.median([_w[y] for y in range(int(chin_y) - 30, int(chin_y) + 20) if y in _w]))
-y_cut = next(y for y in sorted(_w) if y > chin_y and _w[y] > 1.08 * _neck) + 6
+y_cut = next(y for y in sorted(_w) if y > chin_y and _w[y] > 1.08 * _neck) + 6  # Halsansatz (= Ursprung des Modells)
+# Der Hals läuft darunter noch NECK_EXT px weiter, durch den Kragen ins T-Shirt: so steckt er in der Figur und es
+# gibt keine sichtbare Schnittkante. Das Foto liefert dort Hals → Kragen → schwarzes Shirt wie auf dem Bild.
+NECK_EXT = 80
+y_end = y_cut + NECK_EXT
 rows = {}
 for y in range(H):
     xs = np.where(person[y])[0]
@@ -145,7 +149,7 @@ def interval(y):
         return el[0] * (1 - w) + xl * w, el[1] * (1 - w) + xr * w
     return float(xl), float(xr)
 
-YS = np.arange(math.ceil(y_top) + 1, y_cut + 1)
+YS = np.arange(math.ceil(y_top) + 1, y_end + 1)
 IV = np.array([interval(y) for y in YS])
 # unten kein Ausfransen in die Schultern: Halsbreite begrenzen
 _nk = np.array([interval(y) for y in range(int(chin_y) - 10, int(chin_y) + 15)])
@@ -160,7 +164,7 @@ def skull_at(y, k): return float(np.interp(y, YS, IV[:, k]))
 # Raster für Tiefenfelder und Texturausschnitt (inkl. Ohren)
 raw_l = min(rows[y][0] for y in range(int(YS[0]) if YS[0] in rows else y_v0, y_cut + 1) if y in rows)
 raw_r = max(rows[y][1] for y in range(int(YS[0]) if YS[0] in rows else y_v0, y_cut + 1) if y in rows)
-Y0 = int(math.floor(y_top)) - 6; X0 = int(min(IV[:, 0].min(), raw_l)) - 8; X1 = int(max(IV[:, 1].max(), raw_r)) + 8; Y1 = y_cut + 6
+Y0 = int(math.floor(y_top)) - 6; X0 = int(min(IV[:, 0].min(), raw_l)) - 8; X1 = int(max(IV[:, 1].max(), raw_r)) + 8; Y1 = y_end + 6
 gh, gw = Y1 - Y0 + 1, X1 - X0 + 1
 S = np.zeros((gh, gw), bool)
 for (y, (xl, xr)) in zip(YS, IV):
@@ -196,7 +200,7 @@ def inflate(S, fixed_mask, fixed_val, k_skull, k_neck, step=2):
         deg = 0
         for dy, dx in ((1, 0), (-1, 0), (0, 1), (0, -1)):
             y2, x2 = y + dy, x + dx
-            if y2 >= hh or y2 * step + Y0 > y_cut: continue  # unten offen: Hals geht in den Körper
+            if y2 >= hh or y2 * step + Y0 > y_end: continue  # unten offen: Hals geht in den Körper
             deg += 1
             if 0 <= y2 < hh and 0 <= x2 < ww and unk[y2, x2]: Amat[n, idx[y2, x2]] = 1
             elif 0 <= y2 < hh and 0 <= x2 < ww and fm[y2, x2]: b[n] -= fv[y2, x2]
@@ -255,7 +259,7 @@ lum = img.mean(axis=2)
 yy_, xx_ = np.mgrid[0:H, 0:W]
 hair_sel = person & (yy_ > y_v0) & (yy_ < ly[10] - 25) & (np.abs(xx_ - ecx) < 90) & (lum < 110)
 # Haarfarbe = Median der dunkleren Hälfte (einzelne helle Strähnen/Glanz nicht mitzählen)
-_hl = lum[hair_sel]; C_hair = np.full(3, float(np.median(_hl[_hl <= np.median(_hl)])))
+_hl = lum[hair_sel]; C_hair = np.full(3, float(np.percentile(_hl, 22)))  # dunkler Kern des Haars, ohne Glanz
 ya_ears = min(EARS[0][0], EARS[1][0]); yb_ears = max(EARS[0][1], EARS[1][1])
 fade_sel = np.zeros((H, W), bool); neck_sel = np.zeros((H, W), bool)
 for y in range(ya_ears - 45, ya_ears - 8):
@@ -263,14 +267,18 @@ for y in range(ya_ears - 45, ya_ears - 8):
 for y in range(y_cut - 35, y_cut - 6):
     l, r = skull_at(y, 0), skull_at(y, 1); neck_sel[y, int(l) + 4:int(l) + 16] = True; neck_sel[y, int(r) - 16:int(r) - 4] = True
 C_fade = mean_color(fade_sel & person); C_neck = mean_color(neck_sel & person)
-print('colors hair', C_hair.round(), 'fade', C_fade.round(), 'neck', C_neck.round())
+_shirt = person & (yy_ > y_cut + 105) & (yy_ < y_cut + 145) & (np.abs(xx_ - ecx) < 70)  # Shirt unter dem Kragen
+C_shirt = np.full(3, float(np.median(lum[_shirt]))) if _shirt.any() else np.full(3, 22.0)
+print('colors hair', C_hair.round(), 'fade', C_fade.round(), 'neck', C_neck.round(), 'shirt', C_shirt.round())
 
 def back_color(y):
     """Farbe der Kopfseiten/des Hinterkopfs in Zeile y (sRGB 0..255)."""
     t1 = smooth01((y - (ya_ears - 45)) / 45.0)          # Haar → Fade
     t2 = smooth01((y - (yb_ears - 10)) / 45.0)          # Fade → Hals
+    t3 = smooth01((y - (y_cut + 35)) / 30.0)             # Hals → T-Shirt (Kragen hinten sitzt höher als vorn)
     c = C_hair * (1 - t1) + C_fade * t1
-    return c * (1 - t2) + C_neck * t2
+    c = c * (1 - t2) + C_neck * t2
+    return c * (1 - t3) + C_shirt * t3
 
 # Fotorand ringsum (auch am Scheitel) in die Seitenfarbe überblenden: nahtloser Übergang nach hinten
 _dist = ndi.distance_transform_edt(S)
@@ -320,7 +328,9 @@ _lum2 = np.where(_lum > _knee, _knee + (_lum - _knee) * 0.45, _lum)
 img = img * (_lum2 / np.maximum(_lum, 1e-3))
 
 # ---------- 8. Textur ----------
-known = ndi.binary_erosion(person, iterations=2) | (np.arange(H)[:, None] < cols_v[None, :] + 3)
+# Füllfarbe außerhalb der Person aus dem Inneren holen (4 px Abstand): der Freistellrand ist etwas heller und gäbe
+# sonst eine graue Linie ums dunkle Haar
+known = ndi.binary_erosion(person, iterations=4) | (np.arange(H)[:, None] < cols_v[None, :] + 3)
 _, (iy, ix) = ndi.distance_transform_edt(~known, return_indices=True)
 tex = img[iy, ix]
 TX0, TY0 = X0 - 4, Y0 - 4; TW, TH = gw + 8, gh + 8
@@ -342,7 +352,7 @@ def vert(p, t, c):
 def bil(Z, x, y): return float(ndi.map_coordinates(Z, [[y - Y0], [x - X0]], order=1, mode='nearest')[0])
 
 NC, ROW_STEP = 60, 4.0  # Spalten je Zeile, Zeilenabstand in Foto-Pixeln
-ry = list(np.arange(YS[0], y_cut, ROW_STEP)) + [float(y_cut)]
+ry = list(np.arange(YS[0], y_end, ROW_STEP)) + [float(y_end)]
 u_cols = -np.cos(np.pi * np.arange(NC + 1) / NC)
 xl_f = np.interp(ry, YS, IV[:, 0]); xr_f = np.interp(ry, YS, IV[:, 1])
 front_id = np.zeros((len(ry), NC + 1), int); back_id = np.zeros((len(ry), NC + 1), int)

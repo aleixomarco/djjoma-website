@@ -16,7 +16,7 @@ import {
   BufferGeometry, BufferAttribute, BoxGeometry, CylinderGeometry, TorusGeometry, ConeGeometry, PlaneGeometry,
   MeshStandardMaterial, MeshBasicMaterial, PointsMaterial, CanvasTexture, AmbientLight, HemisphereLight,
   PointLight, SpotLight, AdditiveBlending, DoubleSide, SRGBColorSpace, ACESFilmicToneMapping, RepeatWrapping,
-  Vector2, Vector3, Quaternion, MathUtils, WebGLRenderTarget, HalfFloatType, TextureLoader, Box3,
+  Vector2, Vector3, Quaternion, Euler, MathUtils, WebGLRenderTarget, HalfFloatType, TextureLoader, Box3,
 } from "three";
 import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer.js";
 import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
@@ -316,19 +316,40 @@ export function initBooth(section, opts = {}) {
   // Fehlt Modell oder Textur, bleibt der Kopf der Figur stehen (nie ohne Kopf, nie als dunkle Maske)
   const headFail = () => {
     headFailed = true;
-    if (dj) { dj.b.Head.scale.setScalar(1); if (dj.holder) dj.holder.visible = false; }
+    if (dj) { dj.b.Neck.scale.setScalar(1); if (dj.holder) dj.holder.visible = false; }
     if (RM) start();
   };
   const headTex = texLoader.load(asset("img/ci/head-tex.webp"), () => { headTexReady = true; mountHead(); if (RM) start(); }, undefined, headFail);
   headTex.colorSpace = SRGBColorSpace; headTex.flipY = false; headTex.anisotropy = 4; // UVs nach glTF-Art (Ursprung oben links)
-  // Das Foto ist schon ausgeleuchtet: Albedo etwas zurücknehmen, sonst überstrahlt der Kopf im Spot (Bloom)
-  const headMat = new MeshStandardMaterial({ map: headTex, color: new Color(0.74, 0.74, 0.74), vertexColors: true, roughness: 0.85, metalness: 0, emissive: new Color(1, 1, 1), emissiveMap: headTex, emissiveIntensity: 0.1 });
+  // Das Foto ist schon ausgeleuchtet: zum großen Teil als Eigenleuchten zeigen (sieht aus wie das Foto),
+  // nur zum Teil vom Bühnenlicht beleuchten (sonst doppelte Schatten unter Stirn und Augen)
+  const HEAD_GLOW = 0.62;
+  const headMat = new MeshStandardMaterial({ map: headTex, color: new Color(0.28, 0.28, 0.28), vertexColors: true, roughness: 1, metalness: 0, emissive: new Color(1, 1, 1), emissiveMap: headTex, emissiveIntensity: HEAD_GLOW });
   // Eigenleuchten folgt den Vertexfarben, sonst würde der Hinterkopf weiß leuchten
+  // Das Bühnenlicht wirkt auf den Kopf nur als Helligkeit, nicht als Farbe: Foto und Haar bleiben schwarz-weiß wie
+  // auf dem Bild (sonst färbt das farbige Licht hinter dem DJ Haar und Nase grün, gelb oder orange).
   headMat.onBeforeCompile = (sh) => {
-    sh.fragmentShader = sh.fragmentShader.replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\n#if defined( USE_COLOR ) || defined( USE_COLOR_ALPHA )\n  totalEmissiveRadiance *= vColor.rgb;\n#endif");
+    sh.fragmentShader = sh.fragmentShader
+      .replace("#include <emissivemap_fragment>", [
+        "#include <emissivemap_fragment>",
+        "#if defined( USE_COLOR ) || defined( USE_COLOR_ALPHA )",
+        "  totalEmissiveRadiance *= vColor.rgb;",
+        "#endif",
+      ].join("\n"))
+      .replace("#include <lights_fragment_end>", [
+        "#include <lights_fragment_end>",
+        "  {",
+        "    const vec3 LW = vec3( 0.2126, 0.7152, 0.0722 );",
+        "    reflectedLight.directDiffuse = vec3( dot( reflectedLight.directDiffuse, LW ) );",
+        "    reflectedLight.indirectDiffuse = vec3( dot( reflectedLight.indirectDiffuse, LW ) );",
+        "    reflectedLight.directSpecular = vec3( 0.0 );",
+        "    reflectedLight.indirectSpecular = vec3( 0.0 );",
+        "  }",
+      ].join("\n"));
   };
   // Kopfmodell ist in echten Maßen (Meter, Ursprung = Halsschnitt, Gesicht nach +z), die Figur ist 1,80 m groß
-  const HEAD_SIZE = 1.03, HEAD_DY = -0.02;
+  const HEAD_SIZE = 1.08, HEAD_DY = 0.015; // etwas größer und höher als real: die Puppe hat breite, hohe Schultern; der Hals des
+  // Kopfmodells läuft unter dem Ursprung noch bis in den T-Shirt-Kragen weiter und steckt im Oberkörper
   const mountHead = () => {
     if (!dj || !headObj || !headTexReady || headFailed || dj.headOn) return;
     const { b, root, rest } = dj;
@@ -339,8 +360,8 @@ export function initBooth(section, opts = {}) {
     const holder = new Group(); holder.add(headObj);
     holder.scale.setScalar(HEAD_SIZE); holder.position.set(neck.x, neck.y + HEAD_DY, neck.z);
     scene.add(holder); holder.updateMatrixWorld(true);
-    b.Neck.attach(holder); // nickt mit dem Hals mit
-    b.Head.scale.setScalar(0.001); // Modellkopf erst jetzt ausblenden: die Figur steht nie ohne Kopf da
+    b.Spine2.attach(holder); // sitzt auf dem Oberkörper; Blickrichtung kommt unten aus animateDJ
+    b.Neck.scale.setScalar(0.001); // Hals und Kopf der Puppe (samt Gelenkkugel) erst jetzt ausblenden: nie ohne Kopf
     dj.holder = holder; dj.headOn = true;
   };
   loader.load(asset("models/head.glb"), (g) => {
@@ -467,6 +488,7 @@ export function initBooth(section, opts = {}) {
   if (!RM) addEventListener("pointermove", (e) => { mx = e.clientX / innerWidth - 0.5; my = e.clientY / innerHeight - 0.5; }, { passive: true });
   const curColor = YEL.clone(), tmp = new Color(), pA = V(), pB = V(), lA = V(), lB = V(), look = V(), lp = V(), rp = V(), sL = V(), sR = V();
   const ease = (x) => x * x * (3 - 2 * x);
+  const eul = new Euler();
 
   const animateDJ = (dt, kick, ph) => {
     if (!dj) return;
@@ -500,8 +522,21 @@ export function initBooth(section, opts = {}) {
     const shN = N === "Left" ? fr.L : fr.R, shP = N === "Left" ? fr.R : fr.L, outN = N === "Left" ? fr.outL : fr.outR, outP = N === "Left" ? fr.outR : fr.outL;
     solveArm(b[N + "Arm"], b[N + "ForeArm"], b[N + "Hand"], dj.lT, poleFor(shN, outN, fr.fwd));
     solveArm(b[P + "Arm"], b[P + "ForeArm"], b[P + "Hand"], dj.rT, poleFor(shP, outP, fr.fwd));
+    // Blick zum Zuschauer: der Kopf dreht sich zur Kamera, so ist das Gesicht fast von vorn zu sehen wie auf dem Foto.
+    // Zu 85 % (ein Hauch 3D bleibt), nickt dabei im Takt. Gerechnet in der Welt, dann ins System des Oberkörpers (Spine2).
+    if (dj.holder) {
+      const h = dj.holder;
+      h.parent.getWorldQuaternion(qb);
+      h.getWorldPosition(tP); tP.y += 0.13 * HEAD_SIZE; // ungefähr Gesichtsmitte
+      tD.copy(cam.position).sub(tP);
+      const yaw = MathUtils.clamp(Math.atan2(tD.x, tD.z), -0.75, 0.75);
+      const pitch = MathUtils.clamp(Math.atan2(tD.y, Math.hypot(tD.x, tD.z)), -0.3, 0.45);
+      const nod = RM ? 0 : Math.sin(ph * Math.PI * 2) * 0.07;
+      qa.setFromEuler(eul.set(-pitch * 0.85 + nod, yaw * 0.85, 0, "YXZ"));
+      h.quaternion.copy(qb.invert()).multiply(qa); // Kamerafahrt ist bereits geglättet → direkt folgen, Nicken bleibt exakt
+    }
     // Gesicht bleibt im Bühnenlicht lesbar, pulsiert leicht mit dem Beat
-    headMat.emissiveIntensity = 0.1 + kick * 0.04;
+    headMat.emissiveIntensity = HEAD_GLOW + kick * 0.04;
   };
 
   function frame(now) {
