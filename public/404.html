@@ -15,6 +15,7 @@
 @font-face { font-family: "Marker"; src: url("/fonts/permanentmarker-regular.woff2") format("woff2"); font-display: swap; }
 @font-face { font-family: "Barlow"; src: url("/fonts/barlow-regular.woff2") format("woff2"); font-weight: 400; font-display: swap; }
 @font-face { font-family: "Barlow"; src: url("/fonts/barlow-semibold.woff2") format("woff2"); font-weight: 600; font-display: swap; }
+@font-face { font-family: "Barlow"; src: url("/fonts/barlow-bold.woff2") format("woff2"); font-weight: 700; font-display: swap; }
 @font-face { font-family: "Barlow Condensed"; src: url("/fonts/barlowcondensed-extrabold.woff2") format("woff2"); font-weight: 800; font-display: swap; }
 :root { --paper: #ebebe9; --ink: #0b0c0c; --yel: #e4d818; --grey: #55585a; --line: rgba(11, 12, 12, .16); --ease: cubic-bezier(.22, 1, .36, 1); --focus: #0b0c0c; }
 *, *::before, *::after { box-sizing: border-box; }
@@ -53,6 +54,7 @@ h1, h2, p { margin: 0; }
 .sheet h2 { margin: 30px 0 8px; font: 800 clamp(21px, 2.6vw, 26px)/1.15 "Barlow Condensed", sans-serif; text-transform: uppercase; letter-spacing: .02em; }
 .sheet h2:first-child { margin-top: 0; }
 .sheet p { color: #2a2c2d; max-width: 36em; overflow-wrap: anywhere; }
+.sheet strong { font-weight: 700; color: var(--ink); }
 .sheet p + p { margin-top: 10px; }
 .sheet a { text-decoration-color: var(--ink); text-decoration-thickness: 2px; text-underline-offset: .22em; text-decoration-skip-ink: none; }
 .sheet a:hover { background: var(--yel); }

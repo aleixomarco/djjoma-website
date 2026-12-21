@@ -177,8 +177,7 @@ input:focus, textarea:focus { outline: none; box-shadow: 4px 4px 0 var(--yel); }
 input::placeholder, textarea::placeholder { color: #6e7173; }
 .mt { margin-top: 10px; }
 .avail { margin-top: 8px; font-weight: 600; font-size: 15px; color: var(--grey); }
-.consent { display: flex; gap: 12px; align-items: flex-start; margin: 0 0 18px; font-size: 14px; cursor: pointer; }
-.consent input { width: 20px; height: 20px; flex: none; margin-top: 2px; accent-color: var(--ink); padding: 0; }
+.consent { margin: 0 0 18px; font-size: 14px; }
 .err { display: none; margin: 0 0 14px; padding: 12px 16px; border: 2px solid #b3261e; background: #fbe9e7; color: #8c1d18; font-size: 15px; font-weight: 600; }
 .err.show { display: block; } .err a { color: inherit; }
 .submit { width: 100%; height: 64px; font-size: 21px; }
@@ -441,7 +440,7 @@ footer { background: var(--ink); color: #c9cacb; padding: 40px 0 110px; font-siz
               <textarea class="mt" id="msg" placeholder="Gäste, Uhrzeit, Musikwünsche … (optional)" aria-label="Nachricht" maxlength="3000"></textarea>
               <input type="text" id="gotcha" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
             </div>
-            <label class="consent"><input type="checkbox" id="consent" required><span>Ich bin einverstanden, dass meine Angaben zur Bearbeitung der Anfrage gespeichert und an DJ JOMA weitergegeben werden. Mehr in der <a href="/datenschutz" target="_blank">Datenschutzerklärung</a>.</span></label>
+            <p class="consent">Mit dem Absenden verarbeitet DJ JOMA deine Angaben, um deine Anfrage zu beantworten. Mehr dazu in der <a href="/datenschutz" target="_blank">Datenschutzerklärung</a>.</p>
             <p class="err" id="err" role="alert"></p>
             <button class="btn submit" type="submit">Jetzt unverbindlich anfragen</button>
             <p class="fine">Kostenlos und unverbindlich. Lieber direkt? <a href="https://wa.me/491732875932?text=Hallo%20JOMA%2C%20ich%20m%C3%B6chte%20dich%20buchen." target="_blank" rel="noopener">WhatsApp</a>, <a href="https://ig.me/m/djjoma18" target="_blank" rel="noopener">DM auf Instagram</a> oder <a href="mailto:dj18joma@gmx.de">dj18joma@gmx.de</a></p>
@@ -565,20 +564,18 @@ footer { background: var(--ink); color: #c9cacb; padding: 40px 0 110px; font-siz
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
     err.classList.remove("show");
-    const mail = $("#mail"), consent = $("#consent");
+    const mail = $("#mail");
     const miss = [day, $("#city"), $("#name"), mail].find((x) => !x.value.trim());
     if (miss) { miss.focus(); miss.style.borderColor = "#b3261e"; setTimeout(() => (miss.style.borderColor = ""), 1600); return; }
     if (day.value < day.min) { day.focus(); err.textContent = "Bitte wähle ein Datum ab heute."; err.classList.add("show"); return; }
     if (!mail.checkValidity()) { mail.focus(); err.textContent = "Bitte prüfe deine E-Mail-Adresse."; err.classList.add("show"); return; }
-    if (!consent.checked) { consent.focus(); err.textContent = "Bitte bestätige noch die Einwilligung zum Datenschutz."; err.classList.add("show"); return; }
     const d = new Date(day.value + "T12:00"), dateTxt = d.toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
     const data = {
       Anlass: kind, Datum: dateTxt, Ort: $("#city").value.trim(), Nachricht: $("#msg").value.trim(),
       Name: $("#name").value.trim(), "E-Mail": mail.value.trim(), Telefon: $("#phone").value.trim(),
-      Einwilligung: `Ja – erteilt am ${new Date().toLocaleString("de-DE")}`,
       _form: "joma", _page: location.pathname, _gotcha: $("#gotcha").value,
       _subject: `Booking-Anfrage: ${kind} am ${d.toLocaleDateString("de-DE")} in ${$("#city").value.trim()}`,
-      _groups: JSON.stringify([["Event", ["Anlass", "Datum", "Ort", "Nachricht"]], ["Kontakt", ["Name", "E-Mail", "Telefon"]], ["Datenschutz", ["Einwilligung"]]]),
+      _groups: JSON.stringify([["Event", ["Anlass", "Datum", "Ort", "Nachricht"]], ["Kontakt", ["Name", "E-Mail", "Telefon"]]]),
     };
     const btn = form.querySelector(".submit"), label = btn.textContent;
     btn.disabled = true; btn.textContent = "Wird gesendet …";
@@ -599,9 +596,9 @@ footer { background: var(--ink); color: #c9cacb; padding: 40px 0 110px; font-siz
         const wa = `https://wa.me/491732875932?text=${encodeURIComponent(`${data._subject}\n\n${body.replace(/\r\n/g, "\n")}`)}`;
         const a = (href, text, ext) => { const l = document.createElement("a"); l.href = href; l.textContent = text; if (ext) { l.target = "_blank"; l.rel = "noopener"; } return l; };
         err.replaceChildren("Das hat leider nicht geklappt. Schick deine Anfrage einfach per ", a(wa, "WhatsApp", true), " oder ", a(mailto, "E-Mail"), ", beides ist schon ausgefüllt. Oder schreib JOMA ", a("https://ig.me/m/djjoma18", "auf Instagram", true), ".");
-        err.tabIndex = -1; err.focus({ preventScroll: true });
       }
       err.classList.add("show");
+      if (x.message !== "email") { err.tabIndex = -1; err.focus({ preventScroll: true }); }
     } finally { btn.disabled = false; btn.textContent = label; }
   });
   $("#again").addEventListener("click", () => { form.reset(); check(); err.classList.remove("show"); fc.classList.remove("sent"); });

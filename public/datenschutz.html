@@ -15,6 +15,7 @@
 @font-face { font-family: "Marker"; src: url("/fonts/permanentmarker-regular.woff2") format("woff2"); font-display: swap; }
 @font-face { font-family: "Barlow"; src: url("/fonts/barlow-regular.woff2") format("woff2"); font-weight: 400; font-display: swap; }
 @font-face { font-family: "Barlow"; src: url("/fonts/barlow-semibold.woff2") format("woff2"); font-weight: 600; font-display: swap; }
+@font-face { font-family: "Barlow"; src: url("/fonts/barlow-bold.woff2") format("woff2"); font-weight: 700; font-display: swap; }
 @font-face { font-family: "Barlow Condensed"; src: url("/fonts/barlowcondensed-extrabold.woff2") format("woff2"); font-weight: 800; font-display: swap; }
 :root { --paper: #ebebe9; --ink: #0b0c0c; --yel: #e4d818; --grey: #55585a; --line: rgba(11, 12, 12, .16); --ease: cubic-bezier(.22, 1, .36, 1); --focus: #0b0c0c; }
 *, *::before, *::after { box-sizing: border-box; }
@@ -53,6 +54,7 @@ h1, h2, p { margin: 0; }
 .sheet h2 { margin: 30px 0 8px; font: 800 clamp(21px, 2.6vw, 26px)/1.15 "Barlow Condensed", sans-serif; text-transform: uppercase; letter-spacing: .02em; }
 .sheet h2:first-child { margin-top: 0; }
 .sheet p { color: #2a2c2d; max-width: 36em; overflow-wrap: anywhere; }
+.sheet strong { font-weight: 700; color: var(--ink); }
 .sheet p + p { margin-top: 10px; }
 .sheet a { text-decoration-color: var(--ink); text-decoration-thickness: 2px; text-underline-offset: .22em; text-decoration-skip-ink: none; }
 .sheet a:hover { background: var(--yel); }
@@ -98,28 +100,31 @@ footer { --focus: var(--yel); background: var(--ink); color: #c9cacb; padding: 4
       <h2>1. Verantwortlicher</h2>
       <p>Verantwortlich für die Datenverarbeitung auf dieser Website ist:<br>João Filipe Da Silva Macedo (DJ&nbsp;JOMA)<br>Unnaer Landstraße 26, 58708 Menden, Deutschland<br><span class="nw">E-Mail</span>: <a href="mailto:dj18joma@gmx.de">dj18joma@gmx.de</a></p>
 
-      <h2>2. Hosting und Auslieferung</h2>
-      <p>Diese Website wird bei Cloudflare, Inc., 101 Townsend St., San Francisco, CA 94107, USA gehostet und über deren Netzwerk ausgeliefert. Beim Aufruf verarbeitet Cloudflare technisch notwendige Daten wie deine IP-Adresse, Datum und Uhrzeit, die aufgerufene Seite sowie Angaben zu Browser und Betriebssystem, um die Website auszuliefern, ihre Stabilität zu sichern und Angriffe abzuwehren. Rechtsgrundlage ist mein berechtigtes Interesse an einer sicheren und schnellen Website (Art.&nbsp;6 Abs.&nbsp;1 lit.&nbsp;f DSGVO). Cloudflare ist unter dem EU-US Data Privacy Framework zertifiziert.</p>
-      <p>Die Verbindung zu dieser Website ist per TLS verschlüsselt.</p>
+      <h2>2. Hosting und technische Betreuung</h2>
+      <p>Diese Website wird von meiner Webagentur als Auftragsverarbeiter (Art.&nbsp;28 DSGVO) technisch betreut, bei Cloudflare, Inc., 101 Townsend St., San Francisco, CA 94107, USA betrieben und über deren Netzwerk ausgeliefert. Beim Aufruf verarbeitet Cloudflare technisch notwendige Daten wie deine IP-Adresse, Datum und Uhrzeit, die aufgerufene Seite sowie Angaben zu Browser und Betriebssystem, um die Website auszuliefern, ihre Stabilität zu sichern und Angriffe abzuwehren. Rechtsgrundlage ist mein berechtigtes Interesse an einer sicheren und schnellen Website (Art.&nbsp;6 Abs.&nbsp;1 lit.&nbsp;f DSGVO). Diese Daten werden nur so lange gespeichert, wie es dafür nötig ist. Cloudflare ist unter dem EU-US Data Privacy Framework zertifiziert; die Übermittlung in die USA stützt sich auf den Angemessenheitsbeschluss der EU-Kommission (Art.&nbsp;45 DSGVO).</p>
+      <p>Tritt beim Laden ein Netzwerkfehler auf, kann dein Browser eine technische Fehlermeldung an Cloudflare senden (Network Error Logging). Die Verbindung zu dieser Website ist per TLS verschlüsselt.</p>
 
       <h2>3. Booking-Formular</h2>
-      <p>Wenn du das Booking-Formular nutzt, verarbeite ich deine Angaben: Anlass, Datum, Ort, Name, <span class="nw">E-Mail-Adresse</span>, optional deine Telefon- oder WhatsApp-Nummer und deine Nachricht sowie den Zeitpunkt deiner Einwilligung. Ich nutze sie, um deine Anfrage zu beantworten und dir ein Angebot zu machen. Rechtsgrundlagen sind vorvertragliche Maßnahmen (Art.&nbsp;6 Abs.&nbsp;1 lit.&nbsp;b DSGVO) und deine Einwilligung (Art.&nbsp;6 Abs.&nbsp;1 lit.&nbsp;a DSGVO). Ohne Name, <span class="nw">E-Mail-Adresse</span>, Datum und Ort kann ich deine Anfrage nicht bearbeiten.</p>
-      <p>Die Anfrage wird über den <span class="nw">E-Mail</span>-Dienst Resend (Resend, Inc., USA) an mein Postfach zugestellt. Resend ist unter dem EU-US Data Privacy Framework zertifiziert; zusätzlich gelten die EU-Standardvertragsklauseln.</p>
-      <p>Ich speichere deine Angaben, solange es für die Bearbeitung deiner Anfrage nötig ist. Kommt ein Auftrag zustande, bewahre ich die Unterlagen so lange auf, wie es gesetzliche Aufbewahrungspflichten verlangen. Deine Einwilligung kannst du jederzeit mit Wirkung für die Zukunft widerrufen, eine kurze <span class="nw">E-Mail</span> genügt.</p>
+      <p>Wenn du das Booking-Formular nutzt, verarbeite ich deine Angaben: Anlass, Datum, Ort, Name, <span class="nw">E-Mail-Adresse</span> und, wenn du sie angibst, deine Telefon- oder WhatsApp-Nummer und deine Nachricht. Ich nutze sie, um deine Anfrage zu beantworten und dir ein Angebot zu machen. Rechtsgrundlage ist Art.&nbsp;6 Abs.&nbsp;1 lit.&nbsp;b DSGVO (vorvertragliche Maßnahmen auf deine Anfrage). Fragst du für eine Firma oder einen Verein an, verarbeite ich deine Kontaktdaten auf Grundlage meines berechtigten Interesses, die Anfrage zu beantworten (Art.&nbsp;6 Abs.&nbsp;1 lit.&nbsp;f DSGVO). Ohne Name, <span class="nw">E-Mail-Adresse</span>, Datum und Ort kann ich deine Anfrage nicht bearbeiten; alle weiteren Angaben sind freiwillig.</p>
+      <p>Deine Anfrage wird auf den Servern von Cloudflare verarbeitet und über den <span class="nw">E-Mail</span>-Dienst Resend (Plus Five Five, Inc., USA) an mein Postfach geschickt; den Versand betreibt meine Webagentur für mich als Auftragsverarbeiter. Resend speichert die Nachricht samt Inhalt höchstens 30 Tage, um die Zustellung abzuwickeln und Fehler nachvollziehen zu können. Resend ist unter dem EU-US Data Privacy Framework zertifiziert; die Übermittlung in die USA stützt sich auf den Angemessenheitsbeschluss der EU-Kommission (Art.&nbsp;45 DSGVO). Zusätzlich gelten die EU-Standardvertragsklauseln.</p>
+      <p>Kommt keine Buchung zustande, lösche ich deine Anfrage, sobald sie erledigt ist. Kommt eine Buchung zustande, bewahre ich die Unterlagen so lange auf, wie es steuerrechtliche Aufbewahrungspflichten verlangen (Art.&nbsp;6 Abs.&nbsp;1 lit.&nbsp;c DSGVO in Verbindung mit §&nbsp;147 AO).</p>
 
-      <h2>4. Kontakt per <span class="nw">E-Mail</span>, WhatsApp oder Instagram</h2>
-      <p>Schreibst du mir direkt per <span class="nw">E-Mail</span>, WhatsApp oder Instagram-Nachricht, verarbeite ich deine Angaben, um dir zu antworten (Art.&nbsp;6 Abs.&nbsp;1 lit.&nbsp;b DSGVO bei Booking-Anfragen, sonst Art.&nbsp;6 Abs.&nbsp;1 lit.&nbsp;f DSGVO).</p>
-      <p>WhatsApp und Instagram sind Dienste von Meta (in der EU: WhatsApp Ireland Limited und Meta Platforms Ireland Limited, Dublin). Wenn du sie nutzt, gelten zusätzlich deren Datenschutzhinweise; dabei können Daten auch in die USA übermittelt werden. Nachrichten über WhatsApp sind Ende-zu-Ende-verschlüsselt. Wenn dir das lieber ist, schreib mir einfach per <span class="nw">E-Mail</span> oder über das Formular.</p>
+      <h2>4. Kontakt per <span class="nw">E-Mail</span>, Telefon, WhatsApp oder Instagram</h2>
+      <p>Schreibst du mir per <span class="nw">E-Mail</span>, WhatsApp oder Instagram-Nachricht oder gibst du im Formular eine Telefon- oder WhatsApp-Nummer an, verarbeite ich deine Angaben, um mit dir über deine Anfrage zu sprechen. Per WhatsApp melde ich mich nur, wenn du mir dafür deine Nummer gegeben hast. Rechtsgrundlage ist Art.&nbsp;6 Abs.&nbsp;1 lit.&nbsp;b DSGVO, bei Nachrichten ohne Bezug zu einer Buchung mein berechtigtes Interesse, dir zu antworten (Art.&nbsp;6 Abs.&nbsp;1 lit.&nbsp;f DSGVO).</p>
+      <p>WhatsApp und Instagram sind Dienste von Meta (in der EU: WhatsApp Ireland Limited und Meta Platforms Ireland Limited, Dublin, Irland). Wenn wir darüber schreiben, verarbeitet Meta deine Nachrichten und Nutzungsdaten in eigener Verantwortung; es gelten zusätzlich die Datenschutzhinweise von WhatsApp und Instagram. Dabei können Daten auch in die USA übermittelt werden. WhatsApp-Nachrichten sind Ende-zu-Ende-verschlüsselt. Wenn dir das lieber ist, schreib mir per <span class="nw">E-Mail</span> oder über das Formular.</p>
+      <p>Nachrichten und Chats lösche ich, sobald deine Anfrage erledigt ist; kommt eine Buchung zustande, gelten die Fristen aus Abschnitt 3.</p>
 
       <h2>5. Links zu anderen Diensten</h2>
-      <p>Instagram, WhatsApp, Linktree und idbranding.de sind auf dieser Website nur verlinkt, nicht eingebunden. Erst wenn du einen Link anklickst, wird eine Verbindung zum jeweiligen Anbieter aufgebaut; ab dann gelten dessen Datenschutzhinweise.</p>
+      <p>Instagram, WhatsApp, Linktree und idbranding.de sind auf dieser Website nur verlinkt, nicht eingebunden. Erst wenn du einen Link anklickst, wird eine Verbindung zum jeweiligen Anbieter aufgebaut; ab dann gelten dessen Datenschutzhinweise. Inhalte anderer Anbieter wie Videos, Mixe oder Instagram-Beiträge lädt diese Website nicht automatisch.</p>
 
       <h2>6. Keine Cookies, kein Tracking</h2>
-      <p>Diese Website setzt keine Cookies, speichert nichts auf deinem Gerät und nutzt keine Analyse- oder Werbedienste. Schriften, Bilder und die 3D-Szene werden direkt von dieser Website geladen, nicht von fremden Servern.</p>
+      <p>Diese Website setzt keine Cookies und nutzt keine Analyse- oder Werbedienste. Schriften, Bilder und die 3D-Szene werden direkt von dieser Website geladen, nicht von fremden Servern. Dein Browser speichert nur Technisches wie Seiten und Bilder im Zwischenspeicher (Cache) und den Hinweis, djjoma.com nur verschlüsselt aufzurufen (HSTS). Zwischenspeicher und HSTS sind für die sichere Auslieferung unbedingt erforderlich (§&nbsp;25 Abs.&nbsp;2 Nr.&nbsp;2 TDDDG).</p>
 
       <h2>7. Deine Rechte</h2>
-      <p>Du hast das Recht auf Auskunft (Art.&nbsp;15 DSGVO), Berichtigung (Art.&nbsp;16), Löschung (Art.&nbsp;17), Einschränkung der Verarbeitung (Art.&nbsp;18) und Datenübertragbarkeit (Art.&nbsp;20). Verarbeitungen auf Grundlage meines berechtigten Interesses kannst du widersprechen (Art.&nbsp;21). Schreib dazu einfach an <a href="mailto:dj18joma@gmx.de">dj18joma@gmx.de</a>.</p>
-      <p>Außerdem kannst du dich bei einer Datenschutz-Aufsichtsbehörde beschweren, zum Beispiel bei der Landesbeauftragten für Datenschutz und Informationsfreiheit Nordrhein-Westfalen.</p>
+      <p>Du hast das Recht auf Auskunft (Art.&nbsp;15 DSGVO), Berichtigung (Art.&nbsp;16), Löschung (Art.&nbsp;17), Einschränkung der Verarbeitung (Art.&nbsp;18) und Datenübertragbarkeit (Art.&nbsp;20). Schreib dazu einfach an <a href="mailto:dj18joma@gmx.de">dj18joma@gmx.de</a>. Außerdem kannst du dich bei einer Datenschutz-Aufsichtsbehörde beschweren, zum Beispiel bei der Landesbeauftragten für Datenschutz und Informationsfreiheit Nordrhein-Westfalen.</p>
+
+      <h2>8. Dein Widerspruchsrecht</h2>
+      <p><strong>Verarbeite ich Daten auf Grundlage meines berechtigten Interesses (Art.&nbsp;6 Abs.&nbsp;1 lit.&nbsp;f DSGVO), kannst du dem jederzeit aus Gründen, die sich aus deiner besonderen Situation ergeben, widersprechen (Art.&nbsp;21 DSGVO). Ich verarbeite diese Daten dann nicht mehr, es sei denn, ich kann zwingende schutzwürdige Gründe nachweisen, die deine Interessen überwiegen, oder die Verarbeitung dient der Geltendmachung, Ausübung oder Verteidigung von Rechtsansprüchen. Eine formlose <span class="nw">E-Mail</span> an <a href="mailto:dj18joma@gmx.de">dj18joma@gmx.de</a> genügt.</strong></p>
 
       <p class="stand">Stand: Dezember 2026</p>
     </div>

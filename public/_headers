@@ -5,9 +5,10 @@
   Permissions-Policy: camera=(), microphone=(), geolocation=()
   Strict-Transport-Security: max-age=31536000
 
-# Seiten (/, /impressum, /datenschutz, 404): "no-transform" verhindert, dass Cloudflare auf djjoma.com
-# eigene Skripte einbaut (automatische Web Analytics, E-Mail-Verschleierung). So bleibt die Seite ohne
-# Tracking, wie in der Datenschutzerklärung beschrieben.
+# Seiten (/ und einteilige Pfade wie /impressum, /datenschutz): "no-transform" verhindert, dass Cloudflare
+# dort eigene Skripte einbaut (Web Analytics, E-Mail-Verschleierung). 404-Antworten deckt das nicht ab:
+# Dafür müssen Web Analytics, E-Mail-Verschleierung und Network Error Logging im Cloudflare-Dashboard
+# für djjoma.com aus sein. Sind sie aus, kann no-transform wieder raus (dann komprimiert Cloudflare wieder).
 /
   Cache-Control: public, max-age=0, must-revalidate, no-transform
 
