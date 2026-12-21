@@ -210,6 +210,22 @@ input::placeholder, textarea::placeholder { color: #6e7173; }
 .final h2 { font: 400 clamp(90px, 16vw, 240px)/.85 "Frak", serif; }
 .final .brush { font-size: clamp(22px, 2.6vw, 34px); margin-top: 12px; }
 .final .btn { margin-top: 34px; }
+/* Partner: idB – Digital Business (in den idB-Farben aus dem Schild der 3D-Szene) */
+.partner { padding-top: 0; }
+.pcard { position: relative; overflow: hidden; display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: clamp(28px, 5vw, 70px); align-items: center; padding: clamp(30px, 5vw, 64px); background: #08080b; color: #eceef5; border: 2px solid var(--ink); box-shadow: 8px 8px 0 #3d5afe; }
+.pcard::before { content: ""; position: absolute; right: -18%; bottom: -55%; width: 75%; height: 140%; background: radial-gradient(closest-side, rgba(61, 90, 254, .32), transparent); pointer-events: none; }
+.pcard > * { position: relative; }
+.pcard__lbl { color: #7b8cff; }
+.pcard__t { margin-top: 16px; font: 800 clamp(30px, 4.2vw, 54px)/1.02 "Barlow Condensed", sans-serif; text-transform: uppercase; letter-spacing: .01em; }
+.pcard__t span { color: #7b8cff; }
+.pcard p { margin-top: 18px; font-size: 18px; color: rgba(236, 238, 245, .82); max-width: 56ch; }
+.pcard__btn { margin-top: 30px; background: #3d5afe; color: #fff; border-color: #eceef5; box-shadow: 5px 5px 0 #eceef5; }
+.pcard__btn:hover { box-shadow: 7px 7px 0 #eceef5; }
+.pcard__side { display: grid; gap: 22px; justify-items: start; }
+.pcard__logo { display: block; height: clamp(54px, 7vw, 92px); width: auto; }
+.pcard__tags { list-style: none; display: flex; flex-wrap: wrap; gap: 10px; }
+.pcard__tags li { padding: 9px 14px; border: 2px solid rgba(123, 140, 255, .6); color: #dfe3ff; font: 800 16px/1 "Barlow Condensed", sans-serif; text-transform: uppercase; letter-spacing: .04em; }
+.pcard__bars { width: 100%; height: 10px; background: linear-gradient(#3d5afe 0 3px, transparent 3px 7px, #3d5afe 7px); opacity: .9; }
 footer { background: var(--ink); color: #c9cacb; padding: 40px 0 110px; font-size: 15px; }
 .foot { display: flex; justify-content: space-between; gap: 20px; flex-wrap: wrap; align-items: center; }
 .foot img { height: 30px; width: auto; }
@@ -226,6 +242,11 @@ footer { background: var(--ink); color: #c9cacb; padding: 40px 0 110px; font-siz
   .side__pic { max-width: 420px; margin: 0 auto; }
 }
 @media (max-width: 760px) {
+  .pcard { grid-template-columns: 1fr; box-shadow: 6px 6px 0 #3d5afe; gap: 22px; }
+  .pcard__side { display: contents; }
+  .pcard__logo { order: -1; height: 58px; }
+  .pcard__bars { display: none; }
+  .pcard p { font-size: 17px; }
   .nav nav { display: none; }
   .nav .btn { margin-left: auto; height: 42px; font-size: 15px; padding: 0 16px; }
   .nav__logo img { height: 28px; }
@@ -258,6 +279,7 @@ footer { background: var(--ink); color: #c9cacb; padding: 40px 0 110px; font-siz
   .s3-progress { top: 76px; bottom: auto; }
 }
 @media (max-width: 380px) {
+  .pcard__more { display: none; }
   .hero__top .lbl { font-size: 10.5px; white-space: nowrap; }
 }
 @media (max-height: 500px) and (orientation: landscape) {
@@ -454,6 +476,24 @@ footer { background: var(--ink); color: #c9cacb; padding: 40px 0 110px; font-siz
       <h2 data-reveal>Joma</h2>
       <p class="brush" data-reveal style="--d:.05s">Dein Datum ist <span class="hl">noch frei?</span></p>
       <a class="btn" href="#booking" data-reveal style="--d:.1s">Jetzt buchen</a>
+    </div>
+  </section>
+
+  <section class="sec partner" id="partner" aria-labelledby="partner-t">
+    <div class="wrap">
+      <div class="pcard" data-reveal>
+        <div>
+          <span class="lbl pcard__lbl">Partner von DJ JOMA</span>
+          <h2 class="pcard__t" id="partner-t">Der DJ sorgt für Stimmung. <span>Wir sorgen für reibungslose digitale Prozesse.</span></h2>
+          <p>idB – Digital Business aus Iserlohn baut digitale Systeme, die aus Ideen Unternehmen machen. Auch diese Website mit der 3D-Szene kommt von idB.</p>
+          <a class="btn pcard__btn" href="https://idbranding.de" target="_blank" rel="noopener"><span>idbranding.de<span class="pcard__more"> besuchen</span></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+        </div>
+        <div class="pcard__side">
+          <img class="pcard__logo" src="/img/idb-logo.svg" alt="idB – Digital Business" width="474" height="235" loading="lazy">
+          <div class="pcard__bars" aria-hidden="true"></div>
+          <ul class="pcard__tags" aria-label="Leistungen von idB"><li>Websites</li><li>Funnels</li><li>Individuelle Apps</li><li>Social Media</li><li>KI-Training</li></ul>
+        </div>
+      </div>
     </div>
   </section>
 </main>
