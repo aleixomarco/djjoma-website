@@ -20,6 +20,15 @@ Website für DJ JOMA (@djjoma18) unter djjoma.com, gehostet mit Cloudflare Pages
 - Geänderte Variablen gelten erst nach der nächsten Veröffentlichung.
 - Domains: `djjoma.com` und `www.djjoma.com`
 
+## Termine
+- JOMA trägt neue Auftritte unter `https://djjoma.com/termine-eintragen` ein (Passwort nötig). Sie erscheinen nach etwa
+  einer Minute auf der Startseite unter „Live erleben“; vergangene Termine blendet die Seite von selbst aus.
+- Technik: `functions/api/termine.js` speichert die Termine im KV-Namespace mit der Bindung `TERMINE`.
+- Einmalig einrichten (Cloudflare → Workers & Pages → djjoma → Einstellungen):
+  - Bindung „KV-Namespace“ mit dem Variablennamen `TERMINE` (Namespace z. B. `djjoma-termine`)
+  - `TERMINE_PASSWORT` (Geheimnis) – das Passwort für JOMA, mindestens 16 zufällige Zeichen (im Passwort-Manager speichern)
+  - danach neu veröffentlichen
+
 ## Suchmaschinen
 - djjoma.com ist freigegeben. Die Adressen auf pages.dev senden `X-Robots-Tag: noindex` (siehe `public/_headers`).
 - Ändert sich die Domain: `public/index.html` (canonical, og:url, og:image, strukturierte Daten),

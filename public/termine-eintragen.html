@@ -1,0 +1,343 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Termine eintragen – DJ JOMA</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#ebebe9">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b0c0c'/%3E%3Cpath d='M9 22l3-13h4l-3 13zm8 0l3-13h4l-3 13z' fill='%23e4d818'/%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preload" href="/fonts/permanentmarker-regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/barlow-regular.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face { font-family: "Marker"; src: url("/fonts/permanentmarker-regular.woff2") format("woff2"); font-display: swap; }
+@font-face { font-family: "Barlow"; src: url("/fonts/barlow-regular.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Barlow"; src: url("/fonts/barlow-semibold.woff2") format("woff2"); font-weight: 600; font-display: swap; }
+@font-face { font-family: "Barlow"; src: url("/fonts/barlow-bold.woff2") format("woff2"); font-weight: 700; font-display: swap; }
+@font-face { font-family: "Barlow Condensed"; src: url("/fonts/barlowcondensed-extrabold.woff2") format("woff2"); font-weight: 800; font-display: swap; }
+:root { --paper: #ebebe9; --ink: #0b0c0c; --yel: #e4d818; --grey: #55585a; --line: rgba(11, 12, 12, .16); --ease: cubic-bezier(.22, 1, .36, 1); --focus: #0b0c0c; }
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; background: var(--paper); overflow-x: clip; }
+body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; -webkit-font-smoothing: antialiased; overflow-x: clip; color: var(--ink); font: 400 17px/1.55 "Barlow", system-ui, sans-serif; }
+body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; background: var(--paper) url("/img/ci/paper.jpg") center / cover no-repeat; }
+img { display: block; max-width: 100%; height: auto; }
+a { color: inherit; }
+h1, h2, p { margin: 0; }
+ul { margin: 0; padding: 0; list-style: none; }
+button { font: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; border-radius: 4px; }
+[hidden] { display: none !important; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.wrap { width: min(1240px, 100% - 40px); margin-inline: auto; }
+.lbl { font: 400 15px/1.2 "Marker", sans-serif; text-transform: uppercase; letter-spacing: .03em; }
+.hl { background: linear-gradient(transparent 58%, var(--yel) 58% 92%, transparent 92%); padding: 0 .08em; }
+
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; height: 56px; padding: 0 26px; background: var(--yel); color: var(--ink); font: 800 19px/1 "Barlow Condensed", sans-serif; letter-spacing: .04em; text-transform: uppercase; text-decoration: none; border: 2px solid var(--ink); box-shadow: 5px 5px 0 var(--ink); transition: transform .2s var(--ease), box-shadow .2s var(--ease); }
+.btn:hover { transform: translate(-2px, -2px); box-shadow: 7px 7px 0 var(--ink); }
+.btn:active { transform: translate(3px, 3px); box-shadow: 2px 2px 0 var(--ink); }
+.btn[disabled] { opacity: .6; pointer-events: none; }
+.btn--ghost { background: transparent; box-shadow: none; height: 46px; font-size: 16px; }
+
+.top { background: var(--paper); border-bottom: 1px solid var(--line); }
+.top__in { display: flex; align-items: center; justify-content: space-between; gap: 20px; height: 76px; }
+.top__logo img { height: 34px; width: auto; }
+.top__site { font: 400 15px/1.2 "Marker", sans-serif; text-transform: uppercase; text-decoration: none; }
+
+.page { flex: 1; padding: clamp(30px, 6vw, 70px) 0 clamp(60px, 9vw, 110px); }
+.doc { width: min(760px, 100% - 32px); margin-inline: auto; }
+.doc h1 { margin: 14px 0 12px; font: 400 min(clamp(42px, 7vw, 80px), 12vw)/.98 "Marker", sans-serif; text-transform: uppercase; }
+.intro { color: #2a2c2d; max-width: 34em; margin-bottom: 28px; }
+.card { background: #f7f7f5; border: 2px solid var(--ink); box-shadow: 8px 8px 0 var(--yel), 8px 8px 0 2px var(--ink); padding: clamp(20px, 4vw, 36px); }
+.card + .card { margin-top: 30px; }
+.card h2 { font: 800 clamp(22px, 3vw, 28px)/1.1 "Barlow Condensed", sans-serif; text-transform: uppercase; letter-spacing: .02em; margin-bottom: 18px; }
+
+label { display: block; font-weight: 700; font-size: 15px; margin-bottom: 6px; }
+label small { font-weight: 400; color: var(--grey); }
+input { width: 100%; height: 54px; border: 2px solid var(--ink); background: #fff; color: var(--ink); font: 500 17px/1.4 "Barlow", sans-serif; padding: 0 14px; border-radius: 0; -webkit-appearance: none; appearance: none; }
+input:focus { outline: none; box-shadow: 4px 4px 0 var(--yel); }
+input::placeholder { color: #6e7173; }
+input[aria-invalid="true"] { border-color: #b3261e; }
+input[type="date"], input[type="time"] { display: block; min-width: 0; max-width: 100%; text-align: left; line-height: 50px; }
+input::-webkit-date-and-time-value { text-align: left; margin: 0; }
+.grid > * { min-width: 0; }
+.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 14px; }
+.grid .wide { grid-column: 1 / -1; }
+.actions { margin-top: 22px; display: flex; flex-wrap: wrap; gap: 14px; align-items: center; }
+.actions .btn { min-width: 220px; }
+
+.msg { margin-top: 18px; padding: 12px 16px; border: 2px solid var(--ink); background: #fff; font-weight: 600; }
+.msg--ok { border-color: #1e7a3c; background: #e9f6ec; color: #155c2d; }
+.msg--err { border-color: #b3261e; background: #fbe9e7; color: #8c1d18; }
+
+.list li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 6px 16px; align-items: center; padding: 14px 0; border-top: 1px solid var(--line); }
+.list li:first-child { border-top: 0; padding-top: 0; }
+.list time { display: grid; place-items: center; width: 64px; height: 64px; background: var(--ink); color: var(--yel); font: 800 17px/1.05 "Barlow Condensed", sans-serif; text-transform: uppercase; text-align: center; }
+.list time b { display: block; font-size: 24px; color: #fff; }
+.list .what { min-width: 0; overflow-wrap: anywhere; }
+.list .what b { display: block; font-weight: 700; }
+.list .what span { color: var(--grey); font-size: 15px; }
+.list .what a { font-size: 15px; font-weight: 600; }
+.list .past time { opacity: .45; }
+.tag { display: inline-block; margin-left: 6px; padding: 1px 6px; border: 1px solid var(--grey); font-size: 12px; font-weight: 700; text-transform: uppercase; color: var(--grey); }
+.list .del { height: 42px; padding: 0 14px; border: 2px solid var(--ink); background: #fff; font: 800 15px/1 "Barlow Condensed", sans-serif; text-transform: uppercase; letter-spacing: .04em; }
+.list .del:hover { background: #fbe9e7; }
+.empty { color: var(--grey); }
+.fehler { margin-top: 6px; color: #8c1d18; font-weight: 600; font-size: 15px; }
+.hint { margin-top: 18px; font-size: 15px; color: var(--grey); }
+
+footer { background: var(--ink); color: #c9cacb; padding: 28px 0; font-size: 15px; --focus: var(--yel); }
+footer a { color: #fff; }
+
+@media (max-width: 760px) {
+  .top__logo img { height: 28px; }
+  .grid { grid-template-columns: 1fr; }
+  .actions .btn { width: 100%; }
+  .list li { grid-template-columns: auto minmax(0, 1fr); }
+  .list .del { grid-column: 1 / -1; justify-self: start; }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: .01ms !important; } }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap top__in">
+    <a class="top__logo" href="/" aria-label="DJ JOMA, zur Website"><img src="/img/ci/logo-black.png" alt="DJ JOMA" width="1316" height="354"></a>
+    <a class="top__site" href="/#termine">Zur Website</a>
+  </div>
+</header>
+
+<main class="page">
+  <div class="doc">
+    <span class="lbl">Nur für JOMA</span>
+    <h1>Termine <span class="hl">eintragen</span></h1>
+    <p class="intro">Hier trägst du neue Auftritte ein. Sie erscheinen nach etwa einer Minute auf djjoma.com unter „Live erleben“. Vergangene Termine verschwinden dort von selbst.</p>
+
+    <!-- Anmelden -->
+    <form class="card" id="login" autocomplete="on">
+      <h2>Anmelden</h2>
+      <input class="sr" type="text" name="username" value="joma" autocomplete="username" tabindex="-1" aria-hidden="true">
+      <label for="pw">Passwort</label>
+      <input type="password" id="pw" name="password" autocomplete="current-password" required>
+      <div class="actions"><button class="btn" type="submit" id="loginBtn">Weiter</button></div>
+      <p class="msg msg--err" id="loginMsg" role="alert" hidden></p>
+    </form>
+
+    <div id="app" hidden>
+      <!-- Neuer Termin -->
+      <form class="card" id="neu" novalidate>
+        <h2>Neuer Termin</h2>
+        <div class="grid">
+          <div><label for="datum">Datum</label><input type="date" id="datum" required></div>
+          <div><label for="uhrzeit">Uhrzeit <small>(optional)</small></label><input type="time" id="uhrzeit"></div>
+          <div class="wide"><label for="titel">Event oder Party</label><input type="text" id="titel" maxlength="80" placeholder="z. B. Afro Vibes Germany" required></div>
+          <div><label for="location">Location oder Club <small>(optional)</small></label><input type="text" id="location" maxlength="80" placeholder="z. B. Name des Clubs"></div>
+          <div><label for="stadt">Stadt</label><input type="text" id="stadt" maxlength="60" placeholder="z. B. Köln" required></div>
+          <div class="wide"><label for="link">Link zu Tickets oder Infos <small>(optional)</small></label><input type="url" id="link" maxlength="300" placeholder="https://…" inputmode="url"></div>
+        </div>
+        <div class="actions"><button class="btn" type="submit" id="saveBtn">Termin speichern</button></div>
+        <p class="msg" id="msg" role="status" hidden></p>
+      </form>
+
+      <!-- Eingetragene Termine -->
+      <section class="card" aria-labelledby="listH">
+        <h2 id="listH" tabindex="-1">Eingetragene Termine</h2>
+        <ul class="list" id="liste"></ul>
+        <p class="empty" id="leer" hidden>Noch keine Termine eingetragen.</p>
+        <p class="msg" id="listMsg" role="status" hidden></p>
+        <p class="hint">Falsch eingetragen? Termin löschen und neu anlegen.</p>
+        <div class="actions"><button class="btn btn--ghost" type="button" id="logout">Abmelden</button></div>
+      </section>
+    </div>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap"><a href="/">djjoma.com</a></div>
+</footer>
+
+<script>
+(() => {
+  const $ = (s) => document.querySelector(s);
+  let passwort = "";
+
+  const MELDUNG = {
+    passwort: "Das Passwort stimmt nicht.",
+    nicht_eingerichtet: "Die Termin-Verwaltung ist noch nicht fertig eingerichtet. Bitte melde dich bei deiner Webagentur.",
+    datum: "Bitte prüfe das Datum.",
+    vergangen: "Das Datum liegt in der Vergangenheit.",
+    uhrzeit: "Bitte prüfe die Uhrzeit.",
+    titel: "Bitte trag ein, wie das Event heißt.",
+    stadt: "Bitte trag die Stadt ein.",
+    link: "Der Link sieht nicht richtig aus. Er sollte mit https:// beginnen.",
+    zu_viele: "Es sind schon sehr viele Termine eingetragen. Bitte lösch zuerst alte.",
+    nicht_gefunden: "Diesen Termin gibt es nicht mehr. Die Liste ist jetzt aktuell.",
+  };
+  function fieldError(code) {
+    const f = $(FELD[code]);
+    const box = f.closest("div");
+    let p = box.querySelector(".fehler");
+    if (!p) { p = document.createElement("p"); p.className = "fehler"; p.id = `${f.id}-fehler`; box.append(p); }
+    p.textContent = text(code);
+    f.setAttribute("aria-invalid", "true");
+    f.setAttribute("aria-describedby", p.id);
+    show($("#msg"), "", "");
+    f.focus();
+  }
+  const FELD = { datum: "#datum", vergangen: "#datum", uhrzeit: "#uhrzeit", titel: "#titel", stadt: "#stadt", link: "#link" };
+
+  async function api(aktion, extra = {}) {
+    let res, out = {};
+    try {
+      res = await fetch("/api/termine", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({ passwort, aktion, ...extra }),
+      });
+      out = await res.json().catch(() => ({}));
+    } catch (_) {
+      return { ok: false, error: "netz" };
+    }
+    if (!res.ok || !out.ok) {
+      if (out.error === "passwort" && aktion !== "liste") relogin();
+      return { ok: false, error: out.error || "server" };
+    }
+    return out;
+  }
+
+  function relogin() {
+    passwort = "";
+    $("#pw").value = "";
+    $("#neu").reset();
+    $("#app").hidden = true;
+    $("#login").hidden = false;
+    show($("#loginMsg"), "Bitte melde dich neu an.", "err");
+    $("#pw").focus();
+  }
+
+  const text = (e) => MELDUNG[e] || (e === "netz" ? "Keine Verbindung. Bitte prüf dein Internet und versuch es noch einmal." : "Das hat nicht geklappt. Bitte versuch es noch einmal.");
+
+  function show(el, msg, kind) {
+    el.textContent = msg;
+    el.className = `msg${kind ? ` msg--${kind}` : ""}`;
+    el.hidden = !msg;
+  }
+
+  const wd = new Intl.DateTimeFormat("de-DE", { weekday: "short" });
+  function render(termine, heute) {
+    const ul = $("#liste");
+    ul.replaceChildren();
+    for (const t of termine) {
+      const d = new Date(`${t.datum}T12:00:00`);
+      const li = document.createElement("li");
+      const past = t.datum < heute;
+      if (past) li.className = "past";
+      const time = document.createElement("time");
+      time.dateTime = t.datum;
+      const b = document.createElement("b");
+      b.textContent = `${t.datum.slice(8, 10)}.${t.datum.slice(5, 7)}.`;
+      time.append(wd.format(d).replace(".", ""), b);
+      const what = document.createElement("div");
+      what.className = "what";
+      const title = document.createElement("b");
+      title.textContent = t.titel;
+      const where = document.createElement("span");
+      where.textContent = [t.uhrzeit && `${t.uhrzeit} Uhr`, t.location, t.stadt, t.datum.slice(0, 4)].filter(Boolean).join(" · ");
+      if (past) { const tag = document.createElement("span"); tag.className = "tag"; tag.textContent = "vorbei"; title.append(tag); }
+      what.append(title, where);
+      if (t.link) {
+        const a = document.createElement("a");
+        a.href = t.link; a.target = "_blank"; a.rel = "noopener"; a.textContent = "Tickets / Infos";
+        a.setAttribute("aria-label", `Tickets / Infos zu ${t.titel} (neues Fenster)`);
+        what.append(document.createElement("br"), a);
+      }
+      const del = document.createElement("button");
+      del.type = "button"; del.className = "del"; del.textContent = "Löschen";
+      del.setAttribute("aria-label", `${t.titel} am ${b.textContent}${t.datum.slice(0, 4)} löschen`);
+      del.addEventListener("click", async () => {
+        if (!confirm(`„${t.titel}“ am ${b.textContent}${t.datum.slice(0, 4)} wirklich löschen?`)) return;
+        del.disabled = true;
+        const next = li.nextElementSibling ? li.nextElementSibling.querySelector(".del") : null;
+        const out = await api("loeschen", { id: t.id });
+        if (out.error === "passwort") return;
+        if (out.ok) {
+          render(out.termine, out.heute);
+          show($("#listMsg"), `Gelöscht: ${t.titel}. Auf djjoma.com verschwindet der Termin in etwa einer Minute.`, "ok");
+          const again = next && [...document.querySelectorAll("#liste .del")].find((x) => x.getAttribute("aria-label") === next.getAttribute("aria-label"));
+          (again || $("#listH")).focus();
+        } else {
+          del.disabled = false;
+          show($("#listMsg"), text(out.error), "err");
+        }
+      });
+      li.append(time, what, del);
+      ul.append(li);
+    }
+    $("#leer").hidden = termine.length > 0;
+  }
+
+  // Anmelden
+  $("#login").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const btn = $("#loginBtn");
+    passwort = $("#pw").value;
+    if (!passwort) { $("#pw").focus(); return; }
+    btn.disabled = true;
+    const out = await api("liste");
+    btn.disabled = false;
+    if (!out.ok) {
+      passwort = "";
+      show($("#loginMsg"), text(out.error), "err");
+      $("#pw").select();
+      return;
+    }
+    show($("#loginMsg"), "", "");
+    $("#login").hidden = true;
+    $("#app").hidden = false;
+    render(out.termine, out.heute);
+    $("#datum").min = out.heute;
+    $("#datum").focus();
+  });
+
+  // Neuer Termin
+  $("#neu").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const msg = $("#msg");
+    document.querySelectorAll("#neu input").forEach((i) => { i.removeAttribute("aria-invalid"); i.removeAttribute("aria-describedby"); });
+    document.querySelectorAll("#neu .fehler").forEach((x) => x.remove());
+    const termin = {
+      datum: $("#datum").value, uhrzeit: $("#uhrzeit").value, titel: $("#titel").value.trim(),
+      location: $("#location").value.trim(), stadt: $("#stadt").value.trim(), link: $("#link").value.trim(),
+    };
+    const fehlt = !termin.datum ? "datum" : !termin.titel ? "titel" : !termin.stadt ? "stadt" : "";
+    if (fehlt) { fieldError(fehlt); return; }
+    const btn = $("#saveBtn");
+    btn.disabled = true; btn.textContent = "Wird gespeichert …";
+    const out = await api("neu", { termin });
+    btn.disabled = false; btn.textContent = "Termin speichern";
+    if (!out.ok) {
+      if (out.error === "passwort") return;
+      if (FELD[out.error]) { fieldError(out.error); return; }
+      show(msg, text(out.error), "err");
+      msg.scrollIntoView({ block: "nearest" });
+      return;
+    }
+    render(out.termine, out.heute);
+    $("#neu").reset();
+    show(msg, `Gespeichert: ${termin.titel}. Der Termin erscheint in etwa einer Minute auf djjoma.com.`, "ok");
+    $("#datum").focus();
+  });
+
+  $("#logout").addEventListener("click", () => {
+    passwort = "";
+    $("#neu").reset();
+    $("#pw").value = "";
+    $("#app").hidden = true;
+    $("#login").hidden = false;
+    show($("#msg"), "", "");
+    $("#pw").focus();
+  });
+})();
+</script>
+</body>
+</html>

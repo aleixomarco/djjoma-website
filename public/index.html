@@ -212,6 +212,16 @@ input::placeholder, textarea::placeholder { color: #6e7173; }
 .played__t + .played { margin-top: 12px; }
 .played li { padding: 10px 16px; border: 2px solid #f1f1ef; font: 800 17px/1 "Barlow Condensed", sans-serif; text-transform: uppercase; letter-spacing: .04em; }
 .live__cta { margin-top: 30px; display: flex; gap: 14px; flex-wrap: wrap; }
+.gigs { margin-top: 28px; }
+.live .gigs__t { margin-top: 0; font-size: 15px; color: var(--yel); }
+.gigs__list { margin-top: 12px; display: grid; gap: 10px; }
+.gigs__list li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 4px 16px; align-items: center; padding: 10px 12px 10px 10px; border: 2px solid rgba(241, 241, 239, .9); }
+.gigs__list time { display: grid; place-items: center; width: 60px; height: 60px; background: var(--yel); color: var(--ink); font: 800 15px/1.05 "Barlow Condensed", sans-serif; text-transform: uppercase; text-align: center; }
+.gigs__list time b { display: block; font-size: 22px; }
+.gigs__what { min-width: 0; overflow-wrap: anywhere; }
+.gigs__what b { display: block; font: 800 20px/1.15 "Barlow Condensed", sans-serif; text-transform: uppercase; letter-spacing: .02em; color: #fff; }
+.gigs__what span { font-size: 15px; color: rgba(255, 255, 255, .78); }
+.gigs__list a { color: var(--yel); font: 800 16px/1 "Barlow Condensed", sans-serif; text-transform: uppercase; letter-spacing: .04em; padding: 10px 0; }
 .live__pic { position: relative; }
 .live__pic img { position: relative; width: min(364px, 100%); margin: 0 auto; border: 8px solid #fff; transform: rotate(-2deg); filter: grayscale(1) contrast(1.1); }
 .live__brush { position: absolute; inset: 20% 6% 6% 10%; background: var(--yel); transform: rotate(3deg); }
@@ -289,6 +299,8 @@ footer { background: var(--ink); color: #c9cacb; padding: 40px 0 110px; font-siz
   .bar.off { transform: translateY(140%); opacity: 0; }
   body:has(.bar:not(.off)) .nav .btn { visibility: hidden; }
   .s3-progress { top: 76px; bottom: auto; }
+  .gigs__list li { grid-template-columns: auto minmax(0, 1fr); }
+  .gigs__list a { grid-column: 2; padding: 4px 0 2px; }
 }
 @media (max-width: 380px) {
   .pcard__more { display: none; }
@@ -481,6 +493,10 @@ footer { background: var(--ink); color: #c9cacb; padding: 40px 0 110px; font-siz
         <span class="lbl" style="color:var(--yel)" data-reveal>Live erleben</span>
         <h2 class="t" data-reveal style="--d:.05s">Resident bei <span style="color:var(--yel)">Afro Vibes</span></h2>
         <p data-reveal style="--d:.08s">JOMA ist Resident-DJ bei Afro Vibes Germany. Die nächsten Partys und alle Infos gibt es direkt auf Instagram.</p>
+        <div class="gigs" id="gigs" hidden>
+          <p class="lbl gigs__t" id="gigs-t">Nächste Termine</p>
+          <ul class="gigs__list" aria-labelledby="gigs-t"></ul>
+        </div>
         <p class="lbl played__t" id="played-t" data-reveal style="--d:.1s">Gespielt bei</p>
         <ul class="played" aria-labelledby="played-t" data-reveal style="--d:.11s"><li>Afro Vibes Germany</li><li>Baile.de</li><li>Abra Kad Abra Open Air</li><li>Afrosync</li><li>Tropa Funk</li></ul>
         <div class="live__cta" data-reveal style="--d:.14s"><a class="btn" href="https://www.instagram.com/afrovibes.germany/" target="_blank" rel="noopener">@afrovibes.germany</a><a class="btn btn--ink" href="https://www.instagram.com/djjoma18/" target="_blank" rel="noopener" style="border-color:#f1f1ef">@djjoma18</a></div>
@@ -606,6 +622,61 @@ footer { background: var(--ink); color: #c9cacb; padding: 40px 0 110px; font-siz
     } finally { btn.disabled = false; btn.textContent = label; }
   });
   $("#again").addEventListener("click", () => { form.reset(); check(); err.classList.remove("show"); fc.classList.remove("sent"); });
+
+  /* ---------- Nächste Termine: kommen von /api/termine, eingetragen über /termine-eintragen ---------- */
+  (async () => {
+    const box = $("#gigs");
+    if (!box) return;
+    let termine = [];
+    try {
+      const res = await fetch("/api/termine", { headers: { Accept: "application/json" } });
+      if (res.ok) ({ termine = [] } = await res.json());
+    } catch (_) { return; }
+    if (!Array.isArray(termine) || !termine.length) return;
+    const wd = new Intl.DateTimeFormat("de-DE", { weekday: "short" });
+    const ul = box.querySelector("ul");
+    const events = [];
+    for (const t of termine.slice(0, 6)) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(t.datum || "")) continue;
+      const li = document.createElement("li");
+      const time = document.createElement("time");
+      time.dateTime = t.datum;
+      const day = document.createElement("b");
+      day.textContent = `${t.datum.slice(8, 10)}.${t.datum.slice(5, 7)}.`;
+      time.append(wd.format(new Date(`${t.datum}T12:00:00`)).replace(".", ""), day);
+      const what = document.createElement("div");
+      what.className = "gigs__what";
+      const name = document.createElement("b");
+      name.textContent = t.titel || "";
+      const where = document.createElement("span");
+      where.textContent = [t.uhrzeit && `ab ${t.uhrzeit} Uhr`, t.location, t.stadt].filter(Boolean).join(" · ");
+      what.append(name, where);
+      li.append(time, what);
+      const link = /^https?:\/\//i.test(t.link || "") ? t.link : "";
+      if (link) {
+        const a = document.createElement("a");
+        a.href = link; a.target = "_blank"; a.rel = "noopener"; a.textContent = "Tickets & Infos";
+        a.setAttribute("aria-label", `Tickets und Infos zu ${t.titel} (neues Fenster)`);
+        li.append(a);
+      }
+      ul.append(li);
+      events.push({
+        "@context": "https://schema.org", "@type": "MusicEvent", name: t.titel,
+        startDate: t.uhrzeit ? `${t.datum}T${t.uhrzeit}` : t.datum,
+        eventStatus: "https://schema.org/EventScheduled",
+        eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
+        location: { "@type": "Place", name: t.location || t.stadt, address: { "@type": "PostalAddress", addressLocality: t.stadt } },
+        performer: { "@type": "MusicGroup", name: "DJ JOMA", url: "https://djjoma.com/" },
+        url: link || "https://djjoma.com/#termine",
+      });
+    }
+    if (!ul.children.length) return;
+    box.hidden = false;
+    const ld = document.createElement("script");
+    ld.type = "application/ld+json";
+    ld.textContent = JSON.stringify(events).replace(/</g, "\\u003c");
+    document.head.append(ld);
+  })();
 
   /* ---------- Buchungsleiste auf dem Handy: ausblenden, solange das Formular zu sehen ist ---------- */
   const bar = $("#bar");
