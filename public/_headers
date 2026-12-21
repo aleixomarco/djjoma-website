@@ -1,10 +1,23 @@
-# X-Robots-Tag: noindex gilt, solange Impressum und Datenschutz Platzhalter haben.
-# Beim Livegang auf djjoma.com diese Zeile löschen.
 /*
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   X-Frame-Options: SAMEORIGIN
   Permissions-Policy: camera=(), microphone=(), geolocation=()
+
+# Seiten (/, /impressum, /datenschutz, 404): "no-transform" verhindert, dass Cloudflare auf djjoma.com
+# eigene Skripte einbaut (automatische Web Analytics, E-Mail-Verschleierung). So bleibt die Seite ohne
+# Tracking, wie in der Datenschutzerklärung beschrieben.
+/
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+
+/:page
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+
+# Suchmaschinen sollen nur djjoma.com finden, nicht die Adressen auf pages.dev
+https://:project.pages.dev/*
+  X-Robots-Tag: noindex
+
+https://:version.:project.pages.dev/*
   X-Robots-Tag: noindex
 
 /img/*

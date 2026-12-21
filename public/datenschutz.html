@@ -3,152 +3,133 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Datenschutz – DJ JOMA</title>
+<title>Datenschutzerklärung – DJ JOMA</title>
 <meta name="description" content="Datenschutzerklärung von DJ JOMA">
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#24504e">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2315302f'/%3E%3Cpath d='M16 6v20M7.3 11l17.4 10M7.3 21l17.4-10' stroke='%23fff' stroke-width='3.2' stroke-linecap='round'/%3E%3C/svg%3E">
+<meta name="theme-color" content="#ebebe9">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b0c0c'/%3E%3Cpath d='M9 22l3-13h4l-3 13zm8 0l3-13h4l-3 13z' fill='%23e4d818'/%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preload" href="/fonts/permanentmarker-regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/barlow-regular.woff2" as="font" type="font/woff2" crossorigin>
 <style>
+@font-face { font-family: "Marker"; src: url("/fonts/permanentmarker-regular.woff2") format("woff2"); font-display: swap; }
+@font-face { font-family: "Barlow"; src: url("/fonts/barlow-regular.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Barlow"; src: url("/fonts/barlow-semibold.woff2") format("woff2"); font-weight: 600; font-display: swap; }
+@font-face { font-family: "Barlow Condensed"; src: url("/fonts/barlowcondensed-extrabold.woff2") format("woff2"); font-weight: 800; font-display: swap; }
+:root { --paper: #ebebe9; --ink: #0b0c0c; --yel: #e4d818; --grey: #55585a; --line: rgba(11, 12, 12, .16); --ease: cubic-bezier(.22, 1, .36, 1); --focus: #0b0c0c; }
 *, *::before, *::after { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
-body { margin: 0; -webkit-font-smoothing: antialiased; overflow-x: hidden; }
-img, svg { display: block; max-width: 100%; }
+html { -webkit-text-size-adjust: 100%; background: var(--paper); overflow-x: clip; }
+body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; -webkit-font-smoothing: antialiased; overflow-x: clip; color: var(--ink); font: 400 17px/1.6 "Barlow", system-ui, sans-serif; }
+body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; background: var(--paper) url("/img/ci/paper.jpg") center / cover no-repeat; }
+img { display: block; max-width: 100%; height: auto; }
 a { color: inherit; }
-button { font: inherit; color: inherit; cursor: pointer; background: none; border: 0; padding: 0; }
-h1, h2, h3, p { margin: 0; }
-:focus-visible { outline: 2px solid var(--focus, currentColor); outline-offset: 3px; border-radius: 6px; }
-[data-reveal] { opacity: 0; transform: translateY(24px); transition: opacity .9s cubic-bezier(.22, 1, .36, 1), transform .9s cubic-bezier(.22, 1, .36, 1); transition-delay: var(--d, 0s); }
-[data-reveal].in { opacity: 1; transform: none; }
-.toast { position: fixed; left: 50%; bottom: 96px; z-index: 95; transform: translate(-50%, 20px); opacity: 0; pointer-events: none; background: #0c1f1e; color: #fff; padding: 12px 18px; border-radius: 999px; font-weight: 800; transition: all .4s cubic-bezier(.22, 1, .36, 1); }
-.toast.on { opacity: 1; transform: translate(-50%, 0); }
-@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; } [data-reveal] { opacity: 1; transform: none; } }
-@font-face { font-family: "Nunito"; src: url("/fonts/nunito.woff2") format("woff2"); font-weight: 200 1000; font-display: swap; }
-:root { --teal: #24504e; --deep: #15302f; --pill: #112826; --pill-h: #0c1f1e; --ink: #ffffff; --soft: rgba(255, 255, 255, .72); --muted: rgba(255, 255, 255, .55); --hot: #f4ef1c; --red: #ff7a6b; --focus: #ffffff; --ease: cubic-bezier(.22, 1, .36, 1); --col: 680px; }
-html { background: var(--teal); }
-body { color: var(--ink); font: 600 16px/1.55 "Nunito", system-ui, sans-serif; background: var(--teal) url("/img/camo.svg") 0 0 / 760px 760px; background-attachment: fixed; min-height: 100vh; }
-::selection { background: var(--hot); color: #000; }
-.col { width: min(var(--col), 100% - 32px); margin-inline: auto; }
+h1, h2, p { margin: 0; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; border-radius: 4px; }
+::selection { background: var(--yel); color: var(--ink); }
+.wrap { width: min(1240px, 100% - 40px); margin-inline: auto; }
+.lbl { font: 400 15px/1.2 "Marker", sans-serif; text-transform: uppercase; letter-spacing: .03em; }
 
-/* Kopfzeile wie bei Linktree */
-.top { display: flex; justify-content: space-between; align-items: center; padding: 22px 0 0; }
-.ic { width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; background: var(--deep); border: 1px solid rgba(255, 255, 255, .06); color: #fff; text-decoration: none; transition: transform .3s var(--ease), background .2s; }
-.ic:hover { transform: scale(1.06); background: var(--pill-h); }
-.ic svg { width: 22px; height: 22px; }
+/* Buttons wie auf der Startseite: gelb, harte schwarze Kante */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; height: 54px; padding: 0 26px; background: var(--yel); color: var(--ink); font: 800 19px/1 "Barlow Condensed", sans-serif; letter-spacing: .04em; text-transform: uppercase; text-decoration: none; border: 2px solid var(--ink); box-shadow: 5px 5px 0 var(--ink); transition: transform .2s var(--ease), box-shadow .2s var(--ease); }
+.btn:hover { transform: translate(-2px, -2px); box-shadow: 7px 7px 0 var(--ink); }
+.btn:active { transform: translate(3px, 3px); box-shadow: 2px 2px 0 var(--ink); }
+.btn--ink { background: var(--ink); color: var(--paper); box-shadow: 5px 5px 0 var(--yel); }
+.btn--ink:hover { box-shadow: 7px 7px 0 var(--yel); }
 
-/* Profil */
-.profile { text-align: center; padding: 26px 0 30px; }
-.avatar { width: 136px; height: 136px; border-radius: 50%; margin: 0 auto; overflow: hidden; box-shadow: 0 18px 40px -14px rgba(0, 0, 0, .55); }
-.avatar img { width: 100%; height: 100%; object-fit: cover; }
-.profile h1 { font-size: 30px; font-weight: 1000; letter-spacing: -.01em; line-height: 1.1; margin-top: 18px; }
-.profile .handle { color: var(--soft); font-weight: 800; margin-top: 2px; }
-.profile .bio { color: var(--soft); margin-top: 12px; font-weight: 700; line-height: 1.6; }
-.profile .bio a { color: #fff; text-decoration: none; border-bottom: 1px solid rgba(255, 255, 255, .35); }
+/* Kopfzeile */
+.top { background: var(--paper); border-bottom: 1px solid var(--line); }
+.top__in { display: flex; align-items: center; justify-content: space-between; gap: 20px; height: 76px; }
+.top__logo img { height: 34px; width: auto; }
+.top .btn { height: 46px; padding: 0 20px; font-size: 17px; box-shadow: 4px 4px 0 var(--ink); }
 
-/* Pill-Buttons */
-.links { display: grid; gap: 14px; }
-.pill { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 66px; padding: 12px 56px; border-radius: 999px; background: var(--pill); color: #fff; text-decoration: none; text-align: center; font-weight: 900; font-size: 18px; line-height: 1.2; box-shadow: 0 10px 24px -14px rgba(0, 0, 0, .6); transition: transform .25s var(--ease), background .2s; width: 100%; }
-.pill:hover { transform: scale(1.015); background: var(--pill-h); }
-.pill small { display: inline-flex; align-items: center; gap: 6px; font-size: 13.5px; font-weight: 800; color: var(--muted); margin-top: 3px; }
-.pill small svg { width: 14px; height: 14px; }
-.pill .dots { position: absolute; right: 24px; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: 18px; letter-spacing: -2px; writing-mode: vertical-lr; }
-.pill--main { background: #fff; color: var(--deep); min-height: 74px; font-size: 20px; }
-.pill--main:hover { background: #f2f2f2; }
-.pill--main small { color: #4b6b69; }
+/* Inhalt */
+.page { flex: 1; padding: clamp(36px, 6vw, 80px) 0 clamp(64px, 9vw, 120px); }
+.doc { width: min(820px, 100% - 40px); margin-inline: auto; }
+.back { text-decoration: none; }
+.back:hover { color: var(--grey); }
+.doc h1 { margin: 16px 0 30px; font: 400 clamp(44px, 8vw, 92px)/.98 "Marker", sans-serif; text-transform: uppercase; letter-spacing: -.01em; overflow-wrap: anywhere; }
+.hl { background: linear-gradient(transparent 58%, var(--yel) 58% 92%, transparent 92%); padding: 0 .08em; }
+.sheet { background: #f7f7f5; border: 2px solid var(--ink); box-shadow: 8px 8px 0 var(--ink); padding: clamp(22px, 5vw, 50px); }
+.sheet h2 { margin: 30px 0 8px; font: 800 clamp(21px, 2.6vw, 26px)/1.15 "Barlow Condensed", sans-serif; text-transform: uppercase; letter-spacing: .02em; }
+.sheet h2:first-child { margin-top: 0; }
+.sheet p { color: #2a2c2d; overflow-wrap: anywhere; }
+.sheet p + p { margin-top: 10px; }
+.sheet a { text-decoration-color: var(--yel); text-decoration-thickness: 3px; text-underline-offset: 3px; }
+.sheet a:hover { text-decoration-color: var(--ink); }
+.stand { margin-top: 30px; padding-top: 16px; border-top: 1px solid var(--line); font-size: 15px; color: var(--grey); }
 
-/* Abschnitte */
-.sec { padding-top: 54px; }
-.label { text-align: center; font-weight: 900; font-size: 22px; margin-bottom: 6px; }
-.sub { text-align: center; color: var(--soft); margin-bottom: 20px; font-weight: 700; }
-.card { background: var(--pill); border-radius: 28px; padding: clamp(20px, 4vw, 32px); box-shadow: 0 20px 50px -24px rgba(0, 0, 0, .7); }
+/* 404 */
+.nf h1 { margin-bottom: 22px; }
+.nf__p { font-size: 20px; max-width: 34em; }
+.nf__cta { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 34px; }
 
-/* Formular */
-.step { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; font-weight: 900; }
-.step b { width: 26px; height: 26px; border-radius: 50%; background: #fff; color: var(--deep); display: grid; place-items: center; font-size: 13px; font-weight: 1000; }
-.field { margin-bottom: 24px; }
-.chips { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
-.chips button { padding: 14px 6px; border-radius: 18px; background: rgba(255, 255, 255, .05); border: 1.5px solid transparent; font-weight: 900; font-size: 14.5px; transition: all .2s; }
-.chips button em { display: block; font-style: normal; font-size: 22px; line-height: 1; margin-bottom: 6px; }
-.chips button[aria-pressed="true"] { background: #fff; color: var(--deep); }
-.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-input, textarea { width: 100%; height: 56px; border-radius: 999px; border: 1.5px solid transparent; background: rgba(255, 255, 255, .07); color: #fff; font: 700 16px/1.4 "Nunito", sans-serif; padding: 0 22px; color-scheme: dark; transition: border-color .2s, background .2s; }
-textarea { height: 104px; border-radius: 24px; padding: 14px 22px; resize: vertical; }
-input:focus, textarea:focus { outline: none; border-color: rgba(255, 255, 255, .55); background: rgba(255, 255, 255, .1); }
-input::placeholder, textarea::placeholder { color: rgba(255, 255, 255, .45); }
-.mt { margin-top: 10px; }
-.consent { display: flex; gap: 12px; align-items: flex-start; margin: 0 4px 18px; font-size: 13.5px; color: var(--soft); cursor: pointer; font-weight: 600; }
-.consent input { width: 20px; height: 20px; flex: none; margin-top: 2px; accent-color: #fff; padding: 0; }
-.consent a { color: #fff; }
-.err { display: none; margin: 0 0 14px; padding: 12px 18px; border-radius: 18px; background: rgba(255, 122, 107, .14); color: var(--red); font-size: 14.5px; }
-.err.show { display: block; } .err a { color: inherit; }
-.submit { width: 100%; height: 66px; border-radius: 999px; background: #fff; color: var(--deep); font-weight: 1000; font-size: 18px; transition: transform .25s var(--ease); }
-.submit:hover { transform: scale(1.015); }
-.submit[disabled] { opacity: .6; pointer-events: none; }
-.fine { text-align: center; font-size: 13.5px; color: var(--muted); margin-top: 12px; }
-.fine a { color: #fff; }
-.done { display: none; text-align: center; padding: 20px 0; }
-.done .ok { width: 70px; height: 70px; border-radius: 50%; background: #fff; color: var(--deep); display: grid; place-items: center; margin: 0 auto 20px; }
-.done h3 { font-size: 26px; font-weight: 1000; margin-bottom: 10px; }
-.done p { color: var(--soft); max-width: 26em; margin: 0 auto 22px; }
-.done button { height: 52px; padding: 0 26px; border-radius: 999px; background: rgba(255, 255, 255, .08); font-weight: 900; }
-.sent .form { display: none; } .sent .done { display: block; animation: fade .6s var(--ease); }
-@keyframes fade { from { opacity: 0; transform: translateY(12px); } }
+/* Fußzeile wie auf der Startseite */
+footer { background: var(--ink); color: #c9cacb; padding: 40px 0; font-size: 15px; }
+.foot { display: flex; justify-content: space-between; gap: 20px; flex-wrap: wrap; align-items: center; }
+.foot img { height: 30px; width: auto; }
+.foot nav { display: flex; gap: 20px; flex-wrap: wrap; }
+.foot a { text-decoration: none; display: inline-block; padding: 10px 0; }
+.foot a:hover, .foot a[aria-current] { color: #fff; }
 
-/* Feed */
-.feed { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-.feed a { position: relative; aspect-ratio: 364 / 440; overflow: hidden; border-radius: 18px; display: block; background: var(--deep); }
-.feed img { width: 100%; height: 100%; object-fit: cover; transition: transform .8s var(--ease); }
-.feed a:hover img { transform: scale(1.06); }
-
-/* Live */
-.played { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 16px; }
-.played span { height: 36px; padding: 0 16px; display: inline-flex; align-items: center; border-radius: 999px; background: rgba(255, 255, 255, .07); font-size: 14px; font-weight: 800; }
-
-footer { text-align: center; padding: 56px 0 110px; font-size: 14px; font-weight: 700; color: var(--soft); }
-footer a { color: #fff; text-decoration: none; }
-footer .sep { opacity: .5; margin: 0 6px; }
-
-/* Feste Buchungsleiste auf dem Handy */
-.bar { display: none; }
 @media (max-width: 760px) {
-  .chips { grid-template-columns: 1fr 1fr; }
-  .grid2 { grid-template-columns: 1fr; }
-  .feed { grid-template-columns: 1fr 1fr; }
-  .bar { display: block; position: fixed; left: 16px; right: 16px; bottom: 14px; z-index: 60; transition: transform .5s var(--ease), opacity .5s; }
-  .bar .pill { box-shadow: 0 16px 40px -10px rgba(0, 0, 0, .7); }
-  .bar.off { transform: translateY(140%); opacity: 0; }
+  .top__in { height: 64px; }
+  .top__logo img { height: 28px; }
+  .top .btn { height: 42px; padding: 0 16px; font-size: 16px; }
+  .sheet { box-shadow: 6px 6px 0 var(--ink); }
+  .sheet h2 { margin-top: 26px; }
 }
-.legal { padding: 30px 0 0; }
-.legal h1 { font-size: 30px; font-weight: 1000; margin: 10px 0 18px; }
-.legal h2 { font-size: 19px; font-weight: 900; margin: 26px 0 8px; }
-.legal p, .legal li { color: var(--soft); margin-bottom: 10px; }
-.legal ul { padding-left: 20px; margin: 0 0 10px; }
-.legal a { color: #fff; }
-.todo { background: var(--hot); color: #000; padding: 1px 6px; border-radius: 6px; font-weight: 800; }
-.back { display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 18px; border-radius: 999px; background: var(--pill); text-decoration: none; font-weight: 900; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: .01ms !important; } }
 </style>
 </head>
 <body>
-<div class="col">
-  <main class="legal">
-    <a class="back" href="/">← DJ JOMA</a>
-    <h1>Datenschutzerklärung</h1>
-    <h2>1. Verantwortlicher</h2>
-    <p><span class="todo">[Vorname Nachname]</span>, DJ JOMA, <span class="todo">[Anschrift]</span><br>E-Mail: <a href="mailto:dj18joma@gmx.de">dj18joma@gmx.de</a></p>
-    <h2>2. Hosting</h2>
-    <p>Diese Website wird bei Cloudflare, Inc., 101 Townsend St., San Francisco, CA 94107, USA gehostet. Beim Aufruf verarbeitet Cloudflare technisch notwendige Daten wie IP-Adresse, Zeitpunkt und aufgerufene Seite, um die Website auszuliefern und vor Angriffen zu schützen (Art. 6 Abs. 1 lit. f DSGVO). Cloudflare ist unter dem EU-US Data Privacy Framework zertifiziert.</p>
-    <h2>3. Booking-Formular</h2>
-    <p>Wenn du das Formular nutzt, verarbeiten wir deine Angaben (Anlass, Datum, Ort, Name, E-Mail, optional Telefon und Nachricht), um deine Anfrage zu beantworten und ein Angebot zu erstellen (Art. 6 Abs. 1 lit. b DSGVO, vorvertragliche Maßnahmen, sowie deine Einwilligung nach Art. 6 Abs. 1 lit. a DSGVO). Die Anfrage wird per E-Mail über den Dienst Resend (Resend, Inc., USA) zugestellt. Wir speichern deine Angaben nur so lange, wie es für die Bearbeitung und gesetzliche Aufbewahrungspflichten nötig ist. Deine Einwilligung kannst du jederzeit per E-Mail widerrufen.</p>
-    <h2>4. Kontakt per E-Mail oder Instagram</h2>
-    <p>Schreibst du uns direkt per E-Mail oder Instagram-Nachricht, verarbeiten wir deine Angaben zur Beantwortung. Für Instagram gelten zusätzlich die Datenschutzbestimmungen von Meta.</p>
-    <h2>5. Links zu Instagram und Linktree</h2>
-    <p>Auf dieser Seite sind Instagram und Linktree nur verlinkt, nicht eingebunden. Erst wenn du einen Link anklickst, werden Daten an den jeweiligen Anbieter übertragen.</p>
-    <h2>6. Keine Cookies, kein Tracking</h2>
-    <p>Diese Website setzt keine Cookies und nutzt keine Analyse- oder Werbedienste. Schriften werden von unserem eigenen Server geladen.</p>
-    <h2>7. Deine Rechte</h2>
-    <p>Du hast das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung, Datenübertragbarkeit und Widerspruch sowie das Recht, dich bei einer Datenschutz-Aufsichtsbehörde zu beschweren. Schreib dazu einfach an <a href="mailto:dj18joma@gmx.de">dj18joma@gmx.de</a>.</p>
-    <p style="margin-top:22px">Stand: <span class="todo">[Monat Jahr]</span></p>
-  </main>
-  <footer><a href="/">Start</a><span class="sep">•</span><a href="/impressum">Impressum</a><span class="sep">•</span><a href="/datenschutz">Datenschutz</a><br><span style="display:inline-block;margin-top:10px;opacity:.6">Website by <a href="https://idbranding.de" target="_blank" rel="noopener">idB</a></span></footer>
-</div>
+<header class="top">
+  <div class="wrap top__in">
+    <a class="top__logo" href="/" aria-label="DJ JOMA, zur Startseite"><img src="/img/ci/logo-black.png" alt="DJ JOMA" width="1316" height="354"></a>
+    <a class="btn" href="/#booking">Jetzt buchen</a>
+  </div>
+</header>
+
+<main class="page">
+  <div class="doc">
+    <a class="lbl back" href="/">← Zur Startseite</a>
+    <h1><span class="hl">Datenschutz</span></h1>
+    <div class="sheet">
+      <h2>1. Verantwortlicher</h2>
+      <p>Verantwortlich für die Datenverarbeitung auf dieser Website ist:<br>João Filipe Da Silva Macedo (DJ JOMA)<br>Unnaer Landstraße 26, 58708 Menden, Deutschland<br>E-Mail: <a href="mailto:dj18joma@gmx.de">dj18joma@gmx.de</a></p>
+
+      <h2>2. Hosting und Auslieferung</h2>
+      <p>Diese Website wird bei Cloudflare, Inc., 101 Townsend St., San Francisco, CA 94107, USA gehostet und über deren Netzwerk ausgeliefert. Beim Aufruf verarbeitet Cloudflare technisch notwendige Daten wie deine IP-Adresse, Datum und Uhrzeit, die aufgerufene Seite sowie Angaben zu Browser und Betriebssystem, um die Website auszuliefern, ihre Stabilität zu sichern und Angriffe abzuwehren. Rechtsgrundlage ist mein berechtigtes Interesse an einer sicheren und schnellen Website (Art. 6 Abs. 1 lit. f DSGVO). Cloudflare ist unter dem EU-US Data Privacy Framework zertifiziert.</p>
+      <p>Die Verbindung zu dieser Website ist per TLS verschlüsselt.</p>
+
+      <h2>3. Booking-Formular</h2>
+      <p>Wenn du das Booking-Formular nutzt, verarbeite ich deine Angaben: Anlass, Datum, Ort, Name, E-Mail-Adresse, optional deine Telefon- oder WhatsApp-Nummer und deine Nachricht sowie den Zeitpunkt deiner Einwilligung. Ich nutze sie, um deine Anfrage zu beantworten und dir ein Angebot zu machen. Rechtsgrundlagen sind vorvertragliche Maßnahmen (Art. 6 Abs. 1 lit. b DSGVO) und deine Einwilligung (Art. 6 Abs. 1 lit. a DSGVO). Ohne Name, E-Mail-Adresse, Datum und Ort kann ich deine Anfrage nicht bearbeiten.</p>
+      <p>Die Anfrage wird über den E-Mail-Dienst Resend (Resend, Inc., USA) an mein Postfach zugestellt. Resend ist unter dem EU-US Data Privacy Framework zertifiziert; zusätzlich gelten die EU-Standardvertragsklauseln.</p>
+      <p>Ich speichere deine Angaben, solange es für die Bearbeitung deiner Anfrage nötig ist. Kommt ein Auftrag zustande, bewahre ich die Unterlagen so lange auf, wie es gesetzliche Aufbewahrungspflichten verlangen. Deine Einwilligung kannst du jederzeit mit Wirkung für die Zukunft widerrufen, eine kurze E-Mail genügt.</p>
+
+      <h2>4. Kontakt per E-Mail oder Instagram</h2>
+      <p>Schreibst du mir direkt per E-Mail oder Instagram-Nachricht, verarbeite ich deine Angaben, um dir zu antworten (Art. 6 Abs. 1 lit. b DSGVO bei Booking-Anfragen, sonst Art. 6 Abs. 1 lit. f DSGVO). Für Nachrichten über Instagram gelten zusätzlich die Datenschutzhinweise von Meta.</p>
+
+      <h2>5. Links zu anderen Diensten</h2>
+      <p>Instagram, Linktree und idbranding.de sind auf dieser Website nur verlinkt, nicht eingebunden. Erst wenn du einen Link anklickst, wird eine Verbindung zum jeweiligen Anbieter aufgebaut; ab dann gelten dessen Datenschutzhinweise.</p>
+
+      <h2>6. Keine Cookies, kein Tracking</h2>
+      <p>Diese Website setzt keine Cookies, speichert nichts auf deinem Gerät und nutzt keine Analyse- oder Werbedienste. Schriften, Bilder und die 3D-Szene werden direkt von dieser Website geladen, nicht von fremden Servern.</p>
+
+      <h2>7. Deine Rechte</h2>
+      <p>Du hast das Recht auf Auskunft (Art. 15 DSGVO), Berichtigung (Art. 16), Löschung (Art. 17), Einschränkung der Verarbeitung (Art. 18) und Datenübertragbarkeit (Art. 20). Verarbeitungen auf Grundlage meines berechtigten Interesses kannst du widersprechen (Art. 21). Schreib dazu einfach an <a href="mailto:dj18joma@gmx.de">dj18joma@gmx.de</a>.</p>
+      <p>Außerdem kannst du dich bei einer Datenschutz-Aufsichtsbehörde beschweren, zum Beispiel bei der Landesbeauftragten für Datenschutz und Informationsfreiheit Nordrhein-Westfalen.</p>
+
+      <p class="stand">Stand: Dezember 2026</p>
+    </div>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap foot">
+    <img src="/img/ci/logo-yellow.png" alt="DJ JOMA" width="1316" height="354" loading="lazy">
+    <nav aria-label="Weitere Links"><a href="https://www.instagram.com/djjoma18/" target="_blank" rel="noopener">Instagram</a><a href="https://linktr.ee/dj18joma" target="_blank" rel="noopener">Linktree</a><a href="https://www.instagram.com/afrovibes.germany/" target="_blank" rel="noopener">Afro Vibes</a><a href="/impressum">Impressum</a><a href="/datenschutz" aria-current="page">Datenschutz</a></nav>
+    <span>Website by <a href="https://idbranding.de" target="_blank" rel="noopener" style="color:#fff">idB</a></span>
+  </div>
+</footer>
 </body>
 </html>

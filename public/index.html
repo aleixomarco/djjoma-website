@@ -7,12 +7,14 @@
 <meta name="description" content="DJ JOMA – Open Format DJ aus Deutschland und Portugal: Latin, Afro, Dancehall, RnB, Hip-Hop und Brazilian Funk. Resident bei Afro Vibes Germany. Jetzt buchen für Club, Hochzeit, Firmenevent oder Geburtstag.">
 <link rel="canonical" href="https://djjoma.com/">
 <meta property="og:type" content="website">
+<meta property="og:url" content="https://djjoma.com/">
 <meta property="og:title" content="DJ JOMA – Latin / Afro / Dancehall">
 <meta property="og:description" content="Open Format DJ aus Deutschland und Portugal. Jetzt buchen für Club, Hochzeit, Firmenevent oder Geburtstag.">
 <meta property="og:image" content="https://djjoma.com/vorschau.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"MusicGroup","name":"DJ JOMA","description":"Open Format DJ aus Deutschland und Portugal: Latin, Afro, Dancehall, RnB, Hip-Hop und Brazilian Funk.","genre":["Latin","Afrobeats","Amapiano","Dancehall","RnB","Hip-Hop","Brazilian Funk"],"url":"https://djjoma.com/","image":"https://djjoma.com/vorschau.jpg","email":"dj18joma@gmx.de","sameAs":["https://www.instagram.com/djjoma18/","https://linktr.ee/dj18joma"]}</script>
 <meta name="theme-color" content="#ebebe9">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b0c0c'/%3E%3Cpath d='M9 22l3-13h4l-3 13zm8 0l3-13h4l-3 13z' fill='%23e4d818'/%3E%3C/svg%3E">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -199,6 +201,8 @@ input::placeholder, textarea::placeholder { color: #6e7173; }
 .live { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(30px, 5vw, 70px); align-items: center; }
 .live p { font-size: 19px; margin-top: 18px; color: rgba(255, 255, 255, .86); }
 .played { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 24px; }
+.live .played__t { margin-top: 28px; font-size: 15px; color: var(--yel); }
+.played__t + .played { margin-top: 12px; }
 .played span { padding: 10px 16px; border: 2px solid #f1f1ef; font: 800 17px/1 "Barlow Condensed", sans-serif; text-transform: uppercase; letter-spacing: .04em; }
 .live__cta { margin-top: 30px; display: flex; gap: 14px; flex-wrap: wrap; }
 .live__pic { position: relative; }
@@ -461,7 +465,8 @@ footer { background: var(--ink); color: #c9cacb; padding: 40px 0 110px; font-siz
         <span class="lbl" style="color:var(--yel)" data-reveal>Live erleben</span>
         <h2 class="t" data-reveal style="--d:.05s">Resident bei <span style="color:var(--yel)">Afro Vibes</span></h2>
         <p data-reveal style="--d:.08s">JOMA ist Resident-DJ bei Afro Vibes Germany. Die nächsten Partys und alle Infos gibt es direkt auf Instagram.</p>
-        <div class="played" data-reveal style="--d:.11s"><span>Afro Vibes Germany</span><span>Abra Kad Abra Open Air</span><span>Afrosync</span></div>
+        <p class="lbl played__t" data-reveal style="--d:.1s">Gespielt bei</p>
+        <div class="played" data-reveal style="--d:.11s"><span>Afro Vibes Germany</span><span>Baile.de</span><span>Abra Kad Abra Open Air</span><span>Afrosync</span><span>Tropa Funk</span></div>
         <div class="live__cta" data-reveal style="--d:.14s"><a class="btn" href="https://www.instagram.com/afrovibes.germany/" target="_blank" rel="noopener">@afrovibes.germany</a><a class="btn btn--ink" href="https://www.instagram.com/djjoma18/" target="_blank" rel="noopener" style="border-color:#f1f1ef">@djjoma18</a></div>
       </div>
       <div class="live__pic" data-reveal>
@@ -571,7 +576,14 @@ footer { background: var(--ink); color: #c9cacb; padding: 40px 0 110px; font-siz
       $("#doneP").textContent = `Deine Anfrage für ${KIND[kind]} am ${dateTxt} in ${data.Ort} ist angekommen. DJ JOMA meldet sich so schnell wie möglich bei dir.`;
       fc.classList.add("sent"); fc.scrollIntoView({ behavior: RM ? "auto" : "smooth", block: "center" });
     } catch (x) {
-      err.innerHTML = x.message === "email" ? "Bitte prüfe deine E-Mail-Adresse." : 'Das hat leider nicht geklappt. Versuch es bitte noch einmal oder schreib JOMA direkt an <a href="mailto:dj18joma@gmx.de">dj18joma@gmx.de</a>.';
+      if (x.message === "email") err.textContent = "Bitte prüfe deine E-Mail-Adresse.";
+      else {
+        /* Angaben nicht verlieren: fertige Mail mit allen Daten anbieten, dazu die Instagram-DM */
+        const body = ["Anlass", "Datum", "Ort", "Nachricht", "Name", "E-Mail", "Telefon"].filter((k) => data[k]).map((k) => `${k}: ${data[k]}`).join("\n");
+        const mailto = `mailto:dj18joma@gmx.de?subject=${encodeURIComponent(data._subject)}&body=${encodeURIComponent(body)}`;
+        const a = (href, text, ext) => { const l = document.createElement("a"); l.href = href; l.textContent = text; if (ext) { l.target = "_blank"; l.rel = "noopener"; } return l; };
+        err.replaceChildren("Das hat leider nicht geklappt. Schick deine Anfrage einfach ", a(mailto, "per E-Mail (schon ausgefüllt)"), " oder schreib JOMA ", a("https://ig.me/m/djjoma18", "auf Instagram", true), ".");
+      }
       err.classList.add("show");
     } finally { btn.disabled = false; btn.textContent = label; }
   });
