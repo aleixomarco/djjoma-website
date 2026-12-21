@@ -293,6 +293,11 @@ footer { background: var(--ink); color: #c9cacb; padding: 40px 0 110px; font-siz
   .hero { min-height: 0; --ph: 72vh; --ph: 72svh; }
   .hero__joma { font-size: 22vw; }
   .hero__top { top: 84px; }
+  /* Querformat-Handy: Text der 3D-Szene links halten, damit der DJ frei bleibt */
+  .s3-copy { width: min(40vw, 380px); bottom: 9vh; }
+  .s3-step h2 { font-size: clamp(30px, 4.6vw, 46px); }
+  .s3-step p { font-size: 14px; margin-top: 10px; }
+  .s3-step .btn { margin-top: 14px; height: 46px; font-size: 17px; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
