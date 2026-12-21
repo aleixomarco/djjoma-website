@@ -7,7 +7,7 @@
  *   MAIL_TO         (optional) Empfänger, mehrere mit Komma. Standard: dj18joma@gmx.de
  *   MAIL_BCC        (optional) Blindkopie, mehrere mit Komma – für die anderen unsichtbar
  *   MAIL_FROM       Absender auf einer bei Resend bestätigten Domain:
- *                   "DJ JOMA Booking <booking@djjoma.com>"
+ *                   "DJ JOMA Website <formular@idbranding.de>"
  *   SITE_NAME       (optional) Name im Mail-Kopf. Standard: "DJ JOMA · Booking"
  *   ALLOWED_ORIGINS (optional) erlaubte Herkunft, mehrere mit Komma:
  *                   "https://djjoma.com, https://www.djjoma.com"

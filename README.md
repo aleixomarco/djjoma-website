@@ -13,8 +13,8 @@ Website für DJ JOMA (@djjoma18) unter djjoma.com, gehostet mit Cloudflare Pages
 ## Cloudflare Pages
 - Produktionszweig `main`, Ausgabeordner `public`
 - Einstellungen → Variablen und Geheimnisse:
-  - `RESEND_API_KEY` (Geheimnis) – Schlüssel aus dem Resend-Konto von DJ JOMA, nur für die Domain djjoma.com
-  - `MAIL_FROM` = `DJ JOMA Booking <booking@djjoma.com>` (djjoma.com muss bei Resend bestätigt sein)
+  - `RESEND_API_KEY` (Geheimnis) – eigener Schlüssel „djjoma“ aus dem Resend-Konto von idB, Sending access für idbranding.de
+  - `MAIL_FROM` = `DJ JOMA Website <formular@idbranding.de>` (Absender-Domain, die bei Resend bestätigt ist)
   - `ALLOWED_ORIGINS` = `https://djjoma.com, https://www.djjoma.com`
   - `MAIL_TO` (optional) – Standard ist dj18joma@gmx.de
 - Geänderte Variablen gelten erst nach der nächsten Veröffentlichung.
