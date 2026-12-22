@@ -565,10 +565,18 @@ footer { background: var(--ink); color: #c9cacb; padding: 40px 0 110px; font-siz
   $("#tk").innerHTML = [...T, ...T, ...T].map((x) => `<span>${x}</span><span>/</span>`).join("");
 
   /* ---------- Startbereich: Tiefe beim Scrollen ---------- */
-  const joma = $(".hero__joma"), photo = $(".hero__photo");
+  const joma = $(".hero__joma"), photo = $(".hero__photo"), hero = $(".hero");
   if (!RM) {
-    const par = () => { const y = Math.min(scrollY, innerHeight); joma.style.setProperty("--py", (y * 0.35).toFixed(1) + "px"); photo.style.setProperty("--ps", (1 + y / innerHeight * 0.06).toFixed(3)); };
-    addEventListener("scroll", par, { passive: true }); par();
+    /* Tiefe zählt ab der Oberkante des Startbereichs, nicht ab dem Seitenanfang (davor liegt die 3D-Szene) */
+    let last = -1;
+    const par = () => {
+      const y = Math.min(Math.max(-hero.getBoundingClientRect().top, 0), innerHeight);
+      if (y === last) return;
+      last = y;
+      joma.style.setProperty("--py", (y * 0.35).toFixed(1) + "px");
+      photo.style.setProperty("--ps", (1 + y / innerHeight * 0.06).toFixed(3));
+    };
+    addEventListener("scroll", par, { passive: true }); addEventListener("resize", par); par();
   }
 
   /* ---------- Booking ---------- */
