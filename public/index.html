@@ -246,9 +246,12 @@ input::placeholder, textarea::placeholder { color: #6e7173; }
 .pcard__logo { display: block; height: clamp(54px, 7vw, 92px); width: auto; }
 .pcard__tags { list-style: none; display: flex; flex-wrap: wrap; gap: 10px; }
 .pcard__tags li { padding: 9px 14px; border: 2px solid rgba(123, 140, 255, .6); color: #dfe3ff; font: 800 16px/1 "Barlow Condensed", sans-serif; text-transform: uppercase; letter-spacing: .04em; }
-.pcard__ceo { display: flex; align-items: center; gap: 18px; margin-top: 4px !important; font-size: 15px !important; color: rgba(236, 238, 245, .7) !important; }
-.pcard__ceo img { width: 80px; height: 80px; border-radius: 50%; border: 2px solid #7b8cff; filter: grayscale(1); flex: none; }
-.pcard__ceo b { display: block; color: #fff; font: 800 18px/1.1 "Barlow Condensed", sans-serif; text-transform: uppercase; letter-spacing: .03em; }
+/* Marco freigestellt unten rechts in der Ecke, Name links daneben */
+.pcard__side { align-self: start; }
+.pcard .pcard__ceo { position: absolute; right: 0; bottom: 0; width: clamp(200px, 21vw, 290px); margin: 0; pointer-events: none; }
+.pcard__ceo img { display: block; width: 100%; height: auto; }
+.pcard__ceo figcaption { position: absolute; right: calc(100% - 18px); bottom: 24px; text-align: right; white-space: nowrap; font-size: 15px; line-height: 1.35; color: rgba(236, 238, 245, .72); }
+.pcard__ceo figcaption b { display: block; color: #fff; font: 800 18px/1.1 "Barlow Condensed", sans-serif; text-transform: uppercase; letter-spacing: .03em; }
 .pcard__bars { width: 100%; height: 10px; background: linear-gradient(#3d5afe 0 3px, transparent 3px 7px, #3d5afe 7px); opacity: .9; }
 footer { background: var(--ink); color: #c9cacb; padding: 40px 0 110px; font-size: 15px; }
 .foot { display: flex; justify-content: space-between; gap: 20px; flex-wrap: wrap; align-items: center; }
@@ -271,6 +274,8 @@ footer { background: var(--ink); color: #c9cacb; padding: 40px 0 110px; font-siz
   .pcard__side { display: contents; }
   .pcard__logo { order: -1; height: 58px; }
   .pcard__bars { display: none; }
+  .pcard .pcard__ceo { position: relative; justify-self: end; width: min(62%, 250px); margin: 0 calc(-1 * clamp(30px, 5vw, 64px)) calc(-1 * clamp(30px, 5vw, 64px)) 0; }
+  .pcard__ceo figcaption { white-space: normal; width: 150px; right: calc(100% - 8px); bottom: 18px; font-size: 14px; }
   .pcard p { font-size: 17px; }
   .nav nav { display: none; }
   .nav .btn { margin-left: auto; height: 42px; font-size: 15px; padding: 0 16px; }
@@ -532,8 +537,8 @@ footer { background: var(--ink); color: #c9cacb; padding: 40px 0 110px; font-siz
           <img class="pcard__logo" src="/img/idb-logo.svg" alt="idB – Digital Business" width="474" height="235" loading="lazy">
           <div class="pcard__bars" aria-hidden="true"></div>
           <ul class="pcard__tags" aria-label="Leistungen von idB"><li>Websites</li><li>Funnels</li><li>Individuelle Apps</li><li>Social Media</li><li>KI-Training</li></ul>
-          <p class="pcard__ceo"><img src="/img/idb-ceo.webp?v=2" alt="" width="120" height="120" loading="lazy"><span><b>Marco Aleixo</b>Inhaber &amp; Geschäftsführer von idB</span></p>
         </div>
+        <figure class="pcard__ceo"><img src="/img/idb-marco.webp" alt="" width="669" height="640" loading="lazy"><figcaption><b>Marco Aleixo</b>Inhaber &amp; Geschäftsführer von idB</figcaption></figure>
       </div>
     </div>
   </section>
