@@ -231,7 +231,9 @@ export function initBooth(section, opts = {}) {
   const sign = new Group(); scene.add(sign);
   const placeSign = (narrow) => { sign.position.set(narrow ? 1.75 : 4.6, narrow ? 3.7 : 2.6, narrow ? 0.2 : -0.9); sign.rotation.y = narrow ? -0.2 : -0.55; sign.scale.setScalar(narrow ? 0.95 : 1.35); };
   placeSign(false);
-  const signMat = new MeshBasicMaterial({ map: signTex, toneMapped: false, fog: false, color: new Color(1, 1, 1) });
+  // Helligkeit des Schilds: Weiß bleibt unter der Glow-Schwelle (0.82), damit es nicht grell überstrahlt
+  const SIGN_LEVEL = 0.76;
+  const signMat = new MeshBasicMaterial({ map: signTex, toneMapped: false, fog: false, color: new Color(SIGN_LEVEL, SIGN_LEVEL, SIGN_LEVEL) });
   sign.add(new Mesh(new PlaneGeometry(1.9, 1.18), signMat));
   sign.add(at(new Mesh(new BoxGeometry(2.0, 1.28, 0.06), mBody), 0, 0, -0.04));
   sign.add(at(new Mesh(new BoxGeometry(2.0, 0.02, 0.02), glow(new Color("#3d5afe").multiplyScalar(1.6))), 0, -0.66, 0.02));
@@ -567,7 +569,7 @@ export function initBooth(section, opts = {}) {
     frontMat.color.setScalar(0.75 + kick * 0.4);
     wallMat.color.setScalar(0.55 + kick * 0.28);
     sweep.position.x = Math.sin(t * 0.7) * (WALL_W / 2 - 0.4); sweepMat.color.copy(curColor); sweepMat.opacity = 0.1 + kick * 0.15;
-    signMat.color.setScalar(0.95 + kick * 0.05);
+    signMat.color.setScalar(SIGN_LEVEL + kick * 0.04);
 
     jogs.forEach((j, n) => { j.rotation.y -= dt * (RM ? 0 : 3.49) * (n ? 1.02 : 1); });
     screens.forEach((m) => { m.map.offset.x += dt * 0.08; });

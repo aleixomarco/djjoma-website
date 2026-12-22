@@ -717,7 +717,7 @@ if (sec) {
   addEventListener("scroll", onScroll, { passive: true }); onScroll();
   const load = () => {
     if (loading) return; loading = true;
-    import("./js/booth.js?v=0438d70276").then((m) => {
+    import("./js/booth.js?v=3e3f45d68b").then((m) => {
       booth = m.initBooth(sec, { reducedMotion: RM, progress: RM ? 0 : prog(), visible: vis });
       sec.classList.add(booth ? "has3d" : "no3d");
     }).catch(() => sec.classList.add("no3d"));
