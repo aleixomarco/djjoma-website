@@ -111,7 +111,7 @@ footer a { color: #fff; }
   <div class="doc">
     <span class="lbl">Nur für JOMA</span>
     <h1>Termine <span class="hl">eintragen</span></h1>
-    <p class="intro">Hier trägst du neue Auftritte ein. Sie erscheinen nach etwa einer Minute auf djjoma.com unter „Live erleben“. Vergangene Termine verschwinden dort von selbst.</p>
+    <p class="intro">Hier trägst du neue Auftritte ein. Sie erscheinen nach wenigen Minuten auf djjoma.com unter „Live erleben“. Vergangene Termine verschwinden dort von selbst.</p>
 
     <!-- Anmelden -->
     <form class="card" id="login" autocomplete="on">
@@ -262,7 +262,7 @@ footer a { color: #fff; }
         if (out.error === "passwort") return;
         if (out.ok) {
           render(out.termine, out.heute);
-          show($("#listMsg"), `Gelöscht: ${t.titel}. Auf djjoma.com verschwindet der Termin in etwa einer Minute.`, "ok");
+          show($("#listMsg"), `Gelöscht: ${t.titel}. Auf djjoma.com verschwindet der Termin in wenigen Minuten.`, "ok");
           const again = next && [...document.querySelectorAll("#liste .del")].find((x) => x.getAttribute("aria-label") === next.getAttribute("aria-label"));
           (again || $("#listH")).focus();
         } else {
@@ -324,7 +324,7 @@ footer a { color: #fff; }
     }
     render(out.termine, out.heute);
     $("#neu").reset();
-    show(msg, `Gespeichert: ${termin.titel}. Der Termin erscheint in etwa einer Minute auf djjoma.com.`, "ok");
+    show(msg, `Gespeichert: ${termin.titel}. Der Termin erscheint in wenigen Minuten auf djjoma.com.`, "ok");
     $("#datum").focus();
   });
 

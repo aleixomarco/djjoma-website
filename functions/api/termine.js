@@ -124,8 +124,23 @@ function parseTermin(t) {
 
 const publicView = (t) => ({ id: t.id, datum: t.datum, uhrzeit: t.uhrzeit || "", titel: t.titel || "", location: t.location || "", stadt: t.stadt || "", link: t.link || "" });
 
-export async function onRequestGet({ env }) {
+// Die öffentliche Liste wird pro Cloudflare-Standort 5 Minuten zwischengespeichert. Grund: Im kostenlosen
+// Tarif erlaubt KV nur 1.000 Listen-Abrufe pro Tag; ohne Zwischenspeicher wäre das bei vielen Besuchern zu wenig.
+const EDGE_TTL = 300;
+const cacheKey = (request) => new Request(new URL("/api/termine", request.url).toString(), { method: "GET" });
+const edgeCache = () => (typeof caches !== "undefined" && caches.default ? caches.default : null);
+
+export async function onRequestGet({ request, env, waitUntil }) {
   if (!env.TERMINE) return json(200, { termine: [] }, { "Cache-Control": "public, max-age=60" });
+  const cache = edgeCache();
+  if (cache) {
+    const hit = await cache.match(cacheKey(request));
+    if (hit) {
+      const res = new Response(hit.body, hit);
+      res.headers.set("Cache-Control", "public, max-age=60");
+      return res;
+    }
+  }
   let list;
   try {
     list = await load(env);
@@ -135,6 +150,10 @@ export async function onRequestGet({ env }) {
   }
   const from = today();
   const termine = list.filter((t) => t.datum >= from).slice(0, PUBLIC_LIMIT).map(publicView);
+  if (cache) {
+    const put = cache.put(cacheKey(request), json(200, { termine }, { "Cache-Control": `public, max-age=${EDGE_TTL}` }));
+    if (typeof waitUntil === "function") waitUntil(put); else await put;
+  }
   return json(200, { termine }, { "Cache-Control": "public, max-age=60" });
 }
 
@@ -191,6 +210,10 @@ export async function onRequestPost({ request, env }) {
   } catch (e) {
     console.error("Termine: Speichern fehlgeschlagen", e);
     return json(502, { ok: false, error: "speicher" });
+  }
+  // Zwischenspeicher an diesem Standort leeren, damit die Änderung hier sofort sichtbar ist
+  if ((body.aktion === "neu" || body.aktion === "loeschen") && edgeCache()) {
+    try { await edgeCache().delete(cacheKey(request)); } catch (_) {}
   }
   return json(200, { ok: true, heute: today(), termine: list.sort(byDate).map(publicView) });
 }
