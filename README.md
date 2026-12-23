@@ -6,7 +6,8 @@ Website für DJ JOMA (@djjoma18) unter djjoma.com, gehostet mit Cloudflare Pages
 - `public/index.html` – die Seite (Porträt, 3D-Szene am Pult, Feed, Booking-Formular, Afro Vibes, Partner)
 - `public/impressum.html`, `public/datenschutz.html`, `public/404.html` – Rechtstexte und Fehlerseite
 - `public/img/`, `public/fonts/`, `public/models/` – Bilder, Schriften (Lizenzen liegen daneben) und 3D-Modelle
-- `src/booth.src.js` – Quelltext der 3D-Szene, `npm run build` macht daraus `public/js/booth.js`
+- `src/booth.src.js` – Quelltext der 3D-Szene, `npm run build` macht daraus `public/js/booth.<prüfsumme>.js` und legt
+  Modelle und Texturen der Szene zusätzlich unter Namen mit Prüfsumme ab (siehe `scripts/build.mjs`, warum)
 - `tools/head/` – Werkzeug, mit dem der 3D-Kopf aus dem Presskit-Foto entstanden ist
 - `tools/body/` – Werkzeug für den Körper des DJs (Rocketbox-Avatar, MIT-Lizenz: schwarzes T-Shirt, ohne eigenen Kopf)
 - `functions/api/anfrage.js` – Formular-Versand über Resend (`POST /api/anfrage`)

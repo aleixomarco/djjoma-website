@@ -5,8 +5,9 @@
  * menschlichen Silhouetten (ohne Gesicht) und ein Partner-Schild von idB.
  * Die Kamera fährt beim Scrollen durch fünf Einstellungen (Intro, Latin, Afro, Dancehall, Finale).
  *
- * Bauen:  npm install && npm run build   →  public/js/booth.js (scripts/build.mjs hängt Prüfsummen an die Dateien,
- *         damit Browser nach Änderungen nicht die alten Modelle/Texturen aus dem Cache nehmen)
+ * Bauen:  npm install && npm run build   →  public/js/booth.<prüfsumme>.js (scripts/build.mjs legt die Szene und alle
+ *         nachgeladenen Dateien unter Namen mit Prüfsumme ab, damit Browser und Cloudflare nach Änderungen nie alte
+ *         Modelle/Texturen nehmen)
  * Dateien, die die Szene nachlädt (relativ zur Seite): models/dj-body.glb, models/crowd.glb, models/head.glb,
  * img/ci/head-tex.webp, img/ci/wall.jpg, img/ci/logo-yellow.png, img/idb-logo.svg
  * Körper des DJs: Avatar „Male_Adult_09“ aus der Microsoft-Rocketbox-Bibliothek (MIT-Lizenz, siehe
@@ -46,9 +47,9 @@ const SHOTS = [
 ];
 const DJ_Z = -0.62;
 
-// Prüfsummen der nachgeladenen Dateien (beim Bauen eingesetzt, siehe scripts/build.mjs)
-const ASSET_V_MAP = typeof ASSET_V !== "undefined" ? ASSET_V : {};
-const asset = (p) => (ASSET_V_MAP[p] ? `${p}?v=${ASSET_V_MAP[p]}` : p);
+// Nachgeladene Dateien unter ihrem Namen mit Prüfsumme (beim Bauen eingesetzt, siehe scripts/build.mjs)
+const ASSET_FILE_MAP = typeof ASSET_FILES !== "undefined" ? ASSET_FILES : {};
+const asset = (p) => ASSET_FILE_MAP[p] || p;
 
 export function initBooth(section, opts = {}) {
   const canvas = section.querySelector("canvas");
