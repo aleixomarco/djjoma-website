@@ -396,7 +396,7 @@ export function initBooth(section, opts = {}) {
     // Halsausschnitt vorn: höchster Punkt der Mittellinie, an dem ein Strahl von vorn die Brust trifft
     let neckY = -0.03;
     for (let y = 0.02; y > -0.14; y -= 0.004) { const h = hit(at(0, y, 0.4), BACK); if (h && F.dot(V().subVectors(h.p, C)) > 0.03) { neckY = y; break; } }
-    const vY = neckY - 0.03; // Spitze des V knapp unter dem Kragen
+    const vY = neckY - 0.021; // Spitze des V direkt unter dem Kragenbündchen, wie auf dem Foto
     const RX = 0.07, RZ = 0.08; // Abstand zum Halsmittelpunkt (seitlich, hinten): frei vom Hals, auch wenn sich der Kopf dreht
     const pts = [], nrm = [];
     const add = (h) => { if (h) { pts.push(h.p.clone().addScaledVector(h.n, 0.0025)); nrm.push(h.n); } };
