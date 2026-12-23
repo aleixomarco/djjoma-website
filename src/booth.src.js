@@ -7,9 +7,11 @@
  *
  * Bauen:  npm install && npm run build   →  public/js/booth.js (scripts/build.mjs hängt Prüfsummen an die Dateien,
  *         damit Browser nach Änderungen nicht die alten Modelle/Texturen aus dem Cache nehmen)
- * Dateien, die die Szene nachlädt (relativ zur Seite): models/dj.glb, models/crowd.glb, models/head.glb,
+ * Dateien, die die Szene nachlädt (relativ zur Seite): models/dj-body.glb, models/crowd.glb, models/head.glb,
  * img/ci/head-tex.webp, img/ci/wall.jpg, img/ci/logo-yellow.png, img/idb-logo.svg
- * Figur: Mixamo „X Bot“ (aus den three.js-Beispielen), Animationen entfernt, Bewegung hier im Code.
+ * Körper des DJs: Avatar „Male_Adult_09“ aus der Microsoft-Rocketbox-Bibliothek (MIT-Lizenz, siehe
+ * public/models/LICENSE-rocketbox.txt), umgebaut in tools/body: schwarzes T-Shirt, ohne eigenen Kopf, in Graustufen.
+ * Crowd: Mixamo „X Bot“ (aus den three.js-Beispielen). Animationen entfernt, Bewegung hier im Code.
  */
 import {
   WebGLRenderer, Scene, PerspectiveCamera, Color, FogExp2, Group, Mesh, InstancedMesh, Object3D, Points,
@@ -296,8 +298,9 @@ export function initBooth(section, opts = {}) {
     hand.getWorldPosition(tC);
     aim(fore, tC, target);
   };
-  const rotLocal = (bone, axis, angle) => { if (bone) { qa.setFromAxisAngle(axis, angle); bone.quaternion.multiply(qa); } };
-  const AX = new Vector3(1, 0, 0), AY = new Vector3(0, 1, 0);
+  // Knochen um eine Achse der Figur drehen (links = Querachse zum Beugen, oben = Hochachse zum Drehen). Die Achse ist
+  // pro Knochen aus der Ruhepose ins lokale System umgerechnet, so ist egal, wie das Modell seine Knochen ausrichtet.
+  const rotChar = (bone, axes, angle) => { const a = bone && axes.get(bone); if (a) { qa.setFromAxisAngle(a, angle); bone.quaternion.multiply(qa); } };
   const UP = new Vector3(0, 1, 0);
   const frame3 = (b) => {
     const L = b.LeftArm.getWorldPosition(V()), R = b.RightArm.getWorldPosition(V());
@@ -315,10 +318,11 @@ export function initBooth(section, opts = {}) {
   // Kopf: aus dem frontalen Presskit-Foto gebautes 3D-Modell (Gesichtsrelief, Schädel, Ohren, Hinterkopf).
   // Vorne ist das Foto selbst die Textur, hinten färben Vertexfarben Haar, Fade und Hals.
   let headObj = null, headTexReady = false, headFailed = false;
-  // Fehlt Modell oder Textur, bleibt der Kopf der Figur stehen (nie ohne Kopf, nie als dunkle Maske)
+  // Der Körper hat keinen eigenen Kopf: er erscheint erst, wenn JOMAs Kopf sitzt. Fehlt Modell oder Textur, bleibt der
+  // DJ ganz weg (nie ohne Kopf, nie als dunkle Maske).
   const headFail = () => {
     headFailed = true;
-    if (dj) { dj.b.Neck.scale.setScalar(1); if (dj.holder) dj.holder.visible = false; }
+    if (dj) dj.root.visible = false;
     if (RM) start();
   };
   const headTex = texLoader.load(asset("img/ci/head-tex.webp"), () => { headTexReady = true; mountHead(); if (RM) start(); }, undefined, headFail);
@@ -327,9 +331,22 @@ export function initBooth(section, opts = {}) {
   // nur zum Teil vom Bühnenlicht beleuchten (sonst doppelte Schatten unter Stirn und Augen)
   const HEAD_GLOW = 0.62;
   const headMat = new MeshStandardMaterial({ map: headTex, color: new Color(0.28, 0.28, 0.28), vertexColors: true, roughness: 1, metalness: 0, emissive: new Color(1, 1, 1), emissiveMap: headTex, emissiveIntensity: HEAD_GLOW });
+  // Das Bühnenlicht wirkt auf Kopf und Körper nur als Helligkeit, nicht als Farbe: JOMA bleibt schwarz-weiß wie auf
+  // dem Presskit-Foto (sonst färbt das farbige Licht hinter dem DJ Haar, Nase und Arme grün, gelb oder orange).
+  // Der Kopf (Foto) bekommt keinen Glanz. Der Körper behält ihn als graues Licht auf der Haut; auf Stoff (sehr rau) nur
+  // schwach, sonst wirkt das schwarze T-Shirt im Scheinwerfer grau (bei so dunklem Stoff überwiegt sonst der Glanz).
+  const grayLight = (shine) => [
+    "#include <lights_fragment_end>",
+    "  {",
+    "    const vec3 LW = vec3( 0.2126, 0.7152, 0.0722 );",
+    "    reflectedLight.directDiffuse = vec3( dot( reflectedLight.directDiffuse, LW ) );",
+    "    reflectedLight.indirectDiffuse = vec3( dot( reflectedLight.indirectDiffuse, LW ) );",
+    shine ? "    float sheen = 1.0 - 0.8 * smoothstep( 0.8, 0.92, roughnessFactor );" : "    float sheen = 0.0;",
+    "    reflectedLight.directSpecular = vec3( dot( reflectedLight.directSpecular, LW ) ) * sheen;",
+    "    reflectedLight.indirectSpecular = vec3( dot( reflectedLight.indirectSpecular, LW ) ) * sheen;",
+    "  }",
+  ].join("\n");
   // Eigenleuchten folgt den Vertexfarben, sonst würde der Hinterkopf weiß leuchten
-  // Das Bühnenlicht wirkt auf den Kopf nur als Helligkeit, nicht als Farbe: Foto und Haar bleiben schwarz-weiß wie
-  // auf dem Bild (sonst färbt das farbige Licht hinter dem DJ Haar und Nase grün, gelb oder orange).
   headMat.onBeforeCompile = (sh) => {
     sh.fragmentShader = sh.fragmentShader
       .replace("#include <emissivemap_fragment>", [
@@ -338,20 +355,12 @@ export function initBooth(section, opts = {}) {
         "  totalEmissiveRadiance *= vColor.rgb;",
         "#endif",
       ].join("\n"))
-      .replace("#include <lights_fragment_end>", [
-        "#include <lights_fragment_end>",
-        "  {",
-        "    const vec3 LW = vec3( 0.2126, 0.7152, 0.0722 );",
-        "    reflectedLight.directDiffuse = vec3( dot( reflectedLight.directDiffuse, LW ) );",
-        "    reflectedLight.indirectDiffuse = vec3( dot( reflectedLight.indirectDiffuse, LW ) );",
-        "    reflectedLight.directSpecular = vec3( 0.0 );",
-        "    reflectedLight.indirectSpecular = vec3( 0.0 );",
-        "  }",
-      ].join("\n"));
+      .replace("#include <lights_fragment_end>", grayLight(false));
   };
-  // Kopfmodell ist in echten Maßen (Meter, Ursprung = Halsschnitt, Gesicht nach +z), die Figur ist 1,80 m groß
-  const HEAD_SIZE = 1.08, HEAD_DY = 0.015; // etwas größer und höher als real: die Puppe hat breite, hohe Schultern; der Hals des
-  // Kopfmodells läuft unter dem Ursprung noch bis in den T-Shirt-Kragen weiter und steckt im Oberkörper
+  // Kopfmodell ist in echten Maßen (Meter, Ursprung = Halsschnitt, Gesicht nach +z), der Körper ist 1,80 m groß.
+  // Der Hals des Kopfmodells läuft unter dem Ursprung noch ein Stück weiter und steckt im Kragen des T-Shirts.
+  // Etwas größer als real (der Körper hat breite Schultern) und etwas höher, damit zwischen Bart und Kragen Hals bleibt.
+  const HEAD_SIZE = 1.06, HEAD_DY = 0.012;
   const mountHead = () => {
     if (!dj || !headObj || !headTexReady || headFailed || dj.headOn) return;
     const { b, root, rest } = dj;
@@ -363,19 +372,25 @@ export function initBooth(section, opts = {}) {
     holder.scale.setScalar(HEAD_SIZE); holder.position.set(neck.x, neck.y + HEAD_DY, neck.z);
     scene.add(holder); holder.updateMatrixWorld(true);
     b.Spine2.attach(holder); // sitzt auf dem Oberkörper; Blickrichtung kommt unten aus animateDJ
-    b.Neck.scale.setScalar(0.001); // Hals und Kopf der Puppe (samt Gelenkkugel) erst jetzt ausblenden: nie ohne Kopf
     dj.holder = holder; dj.headOn = true;
+    root.visible = true; // erst jetzt zeigen: nie ohne Kopf
   };
   loader.load(asset("models/head.glb"), (g) => {
     g.scene.traverse((o) => { if (o.isMesh) o.material = headMat; });
     g.scene.updateMatrixWorld(true);
     headObj = g.scene; mountHead(); if (RM) start();
   }, undefined, headFail);
-  const djMat = new MeshStandardMaterial({ color: "#141515", roughness: 0.95, metalness: 0 }); // wie schwarzer Stoff
-  loader.load(asset("models/dj.glb"), (gltf) => {
-    const root = gltf.scene;
-    root.traverse((o) => { if (o.isMesh) { o.material = djMat; o.frustumCulled = false; } });
-    fitHeight(root, 1.8);
+  // Körper: Material aus dem Modell (Farbe, Stofffalten als Normalen, Rauheit), Licht nur als Helligkeit wie beim Kopf
+  loader.load(asset("models/dj-body.glb"), (gltf) => {
+    const root = gltf.scene; // schon in Metern, 1,80 m groß, Füße auf 0 (tools/body)
+    root.visible = false;
+    root.traverse((o) => {
+      if (!o.isMesh) return;
+      o.frustumCulled = false;
+      const m = o.material;
+      m.side = DoubleSide; // durch den Halsausschnitt sieht man die Innenseite des Shirts, nicht den Hintergrund
+      m.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace("#include <lights_fragment_end>", grayLight(true)); };
+    });
     scene.add(root); root.updateMatrixWorld(true);
     const b = findBones(root);
     // zum Publikum (+z) drehen, falls das Modell andersherum steht
@@ -384,8 +399,11 @@ export function initBooth(section, opts = {}) {
     const fr = frame3(b);
     const neg = fr.L.x < fr.R.x ? "Left" : "Right", pos = neg === "Left" ? "Right" : "Left"; // Arm auf der linken (−x) bzw. rechten Bildseite
     const rest = new Map(); root.traverse((o) => { if (o.isBone) rest.set(o, { q: o.quaternion.clone(), p: o.position.clone() }); });
-    dj = { root, b, rest, neg, pos, lT: JOG.L.clone(), rT: new Vector3(0.05, 1.04, -0.08), headOn: false, holder: null };
-    mountHead(); // ersetzt den Modellkopf, sobald Kopfmodell und Textur geladen sind
+    // Achsen der Figur je Knochen ins lokale System der Ruhepose umrechnen (für rotChar)
+    const LEFT = V().crossVectors(UP, fr.fwd).normalize(), axL = new Map(), axU = new Map();
+    root.traverse((o) => { if (o.isBone) { const qi = o.getWorldQuaternion(Q()).invert(); axL.set(o, LEFT.clone().applyQuaternion(qi)); axU.set(o, UP.clone().applyQuaternion(qi)); } });
+    dj = { root, b, rest, neg, pos, axL, axU, lT: JOG.L.clone(), rT: new Vector3(0.05, 1.04, -0.08), headOn: false, holder: null };
+    mountHead(); // setzt JOMAs Kopf auf, sobald Kopfmodell und Textur geladen sind
     if (RM) start();
   }, undefined, () => {});
 
@@ -494,17 +512,16 @@ export function initBooth(section, opts = {}) {
 
   const animateDJ = (dt, kick, ph) => {
     if (!dj) return;
-    const { b, rest } = dj;
+    const { b, rest, axL, axU } = dj;
     rest.forEach((r, bone) => { bone.quaternion.copy(r.q); bone.position.copy(r.p); });
     // Federn in den Knien, Oberkörper zum Pult geneigt, leichtes Wiegen
     const bounce = RM ? 0 : kick;
     b.Hips.position.y = rest.get(b.Hips).p.y - bounce * 3.2;
-    rotLocal(b.Hips, AY, RM ? 0 : Math.sin(t * 0.9) * 0.04);
-    rotLocal(b.LeftUpLeg, AX, -0.12 - bounce * 0.22); rotLocal(b.LeftLeg, AX, 0.22 + bounce * 0.42);
-    rotLocal(b.RightUpLeg, AX, -0.12 - bounce * 0.22); rotLocal(b.RightLeg, AX, 0.22 + bounce * 0.42);
-    rotLocal(b.Spine, AX, 0.16 + bounce * 0.05); rotLocal(b.Spine1, AX, 0.08);
-    rotLocal(b.Spine2, AY, RM ? 0 : Math.sin(t * 0.45) * 0.06);
-    rotLocal(b.Neck, AX, 0.05 + (RM ? 0 : Math.sin(ph * Math.PI * 2) * 0.12));
+    rotChar(b.Hips, axU, RM ? 0 : Math.sin(t * 0.9) * 0.04);
+    rotChar(b.LeftUpLeg, axL, -0.12 - bounce * 0.22); rotChar(b.LeftLeg, axL, 0.22 + bounce * 0.42);
+    rotChar(b.RightUpLeg, axL, -0.12 - bounce * 0.22); rotChar(b.RightLeg, axL, 0.22 + bounce * 0.42);
+    rotChar(b.Spine, axL, 0.16 + bounce * 0.05); rotChar(b.Spine1, axL, 0.08);
+    rotChar(b.Spine2, axU, RM ? 0 : Math.sin(t * 0.45) * 0.06);
     dj.root.updateMatrixWorld(true);
     // Was die Hände gerade machen (8-Takt-Zyklus): scratchen + Fader, Hand hoch, Mixer + rechtes Deck
     const cyc = Math.floor(beatT) % 8;

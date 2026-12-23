@@ -8,3 +8,8 @@ tools/head/face_landmarker.task
 tools/head/out/
 tools/head/.venv/
 .venv/
+
+# Werkzeug für den 3D-Körper
+tools/body/rocketbox/
+tools/body/out/
+tools/body/.venv/
