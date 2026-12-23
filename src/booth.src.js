@@ -20,6 +20,7 @@ import {
   MeshStandardMaterial, MeshBasicMaterial, PointsMaterial, CanvasTexture, AmbientLight, HemisphereLight,
   PointLight, SpotLight, AdditiveBlending, DoubleSide, SRGBColorSpace, ACESFilmicToneMapping, RepeatWrapping,
   Vector2, Vector3, Quaternion, Euler, MathUtils, WebGLRenderTarget, HalfFloatType, TextureLoader, Box3,
+  Raycaster, CatmullRomCurve3, Matrix4,
 } from "three";
 import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer.js";
 import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
@@ -362,6 +363,97 @@ export function initBooth(section, opts = {}) {
   // Der Hals des Kopfmodells läuft unter dem Ursprung noch ein Stück weiter und steckt im Kragen des T-Shirts.
   // Etwas größer als real (der Körper hat breite Schultern) und etwas höher, damit zwischen Bart und Kragen Hals bleibt.
   const HEAD_SIZE = 1.06, HEAD_DY = 0.012;
+  /* ---------- Silberkette mit Medaille wie auf dem Presskit-Foto ---------- */
+  // Feine Figarokette (drei kurze, ein langes Glied) um den Halsansatz, vorn als V bis knapp unter den Kragen, daran eine
+  // kleine ovale Medaille. Der Verlauf wird einmal in der Ruhepose auf das T-Shirt gelegt (Strahlen auf den Körper) und
+  // hängt dann fest am Oberkörper (Spine2) wie der Kopf. Ohne Umgebungsbild wäre reines Metall fast schwarz: deshalb zum
+  // Teil hell-matt (bleibt auf dem schwarzen Shirt sichtbar), dazu die Glanzpunkte der Scheinwerfer.
+  const silver = new MeshStandardMaterial({ color: "#d4d4d4", metalness: 0.55, roughness: 0.28, emissive: new Color("#1e1e1e") });
+  // Medaille: flach zum Scheinwerfer, deshalb matter und dunkler, sonst strahlt sie im Glow wie eine Lampe
+  const medalMat = new MeshStandardMaterial({ color: "#9a9a9a", metalness: 0.35, roughness: 0.6, emissive: new Color("#0e0e0e") });
+  [silver, medalMat].forEach((m) => { m.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace("#include <lights_fragment_end>", grayLight(true)); }; });
+  const addChain = () => {
+    const { b, body } = dj;
+    const C = b.Neck.getWorldPosition(V()), F = frame3(b).fwd, Lf = V().crossVectors(UP, F).normalize();
+    const DOWN = UP.clone().negate(), BACK = F.clone().negate();
+    const at = (x, y, z) => C.clone().addScaledVector(Lf, x).addScaledVector(UP, y).addScaledVector(F, z); // relativ zum Halsansatz
+    // Oberfläche rund um den Hals einmal in der Ruhepose ausrechnen (Weltkoordinaten, nur Dreiecke bis 30 cm um den
+    // Halsansatz): Strahlen gegen das bewegliche Modell rechneten sonst bei jedem Dreieck das Skelett neu
+    const vn = body.geometry.attributes.position.count, wp = new Float32Array(vn * 3), tv = V();
+    for (let i = 0; i < vn; i++) body.getVertexPosition(i, tv).applyMatrix4(body.matrixWorld).toArray(wp, i * 3);
+    const ix = body.geometry.index.array, near = [];
+    for (let i = 0; i < ix.length; i += 3) {
+      if (tv.fromArray(wp, ix[i] * 3).distanceTo(C) > 0.3) continue;
+      for (let k = 0; k < 3; k++) near.push(wp[ix[i + k] * 3], wp[ix[i + k] * 3 + 1], wp[ix[i + k] * 3 + 2]);
+    }
+    const shellGeo = new BufferGeometry(); shellGeo.setAttribute("position", new BufferAttribute(new Float32Array(near), 3));
+    const shell = new Mesh(shellGeo, new MeshBasicMaterial()); // nur Außenseiten: Strahlen durch den Halsausschnitt treffen nichts
+    const ray = new Raycaster();
+    const hit = (from, dir) => {
+      ray.set(from, dir); const h = ray.intersectObject(shell, false)[0];
+      return h ? { p: h.point, n: h.face.normal.clone() } : null;
+    };
+    // Halsausschnitt vorn: höchster Punkt der Mittellinie, an dem ein Strahl von vorn die Brust trifft
+    let neckY = -0.03;
+    for (let y = 0.02; y > -0.14; y -= 0.004) { const h = hit(at(0, y, 0.4), BACK); if (h && F.dot(V().subVectors(h.p, C)) > 0.03) { neckY = y; break; } }
+    const vY = neckY - 0.03; // Spitze des V knapp unter dem Kragen
+    const RX = 0.07, RZ = 0.08; // Abstand zum Halsmittelpunkt (seitlich, hinten): frei vom Hals, auch wenn sich der Kopf dreht
+    const pts = [], nrm = [];
+    const add = (h) => { if (h) { pts.push(h.p.clone().addScaledVector(h.n, 0.0025)); nrm.push(h.n); } };
+    // hinten und seitlich: von oben auf Kragen und Schultern. Wo der Halsausschnitt weiter ist, weiter außen suchen,
+    // bis die Kette auf dem Kragen aufliegt (sonst fiele sie durch den Ausschnitt)
+    const ell = (r) => 1 / Math.hypot(Math.sin(r) / RX, Math.cos(r) / RZ);
+    const side = [];
+    for (let a = 80; a <= 280; a += 12) {
+      const r = a * Math.PI / 180;
+      for (let k = 1; k < 1.9; k += 0.05) {
+        const R = ell(r) * k, h = hit(at(Math.sin(r) * R, 0.25, Math.cos(r) * R), DOWN);
+        if (h && UP.dot(V().subVectors(h.p, C)) > -0.08) { side.push(h); break; }
+      }
+    }
+    // vorn: von vorn auf Kragen und Brust, als leicht gerundetes V von der Seite zur Spitze (Punkte von der Seite her)
+    const rel = (q) => [Lf.dot(V().subVectors(q, C)), UP.dot(V().subVectors(q, C))];
+    const front = (S) => {
+      const [xS, yS] = rel(S.p), out = [];
+      for (let k = 1; k <= 7; k++) {
+        const u = 1 - k / 8, h = hit(at(xS * u, vY + (yS - vY) * Math.pow(u, 1.25), 0.4), BACK);
+        if (h && F.dot(V().subVectors(h.p, C)) > 0) out.push(h);
+      }
+      return out;
+    };
+    const tipHit = hit(at(0, vY, 0.4), BACK);
+    if (side.length < 3 || !tipHit) { shellGeo.dispose(); return; } // Körper passt nicht (anderes Modell): lieber ohne Kette
+    const left = front(side[0]), right = front(side[side.length - 1]);
+    // Reihenfolge: Spitze, rechts hoch, hinten herum, links wieder runter zur Spitze
+    add(tipHit); const tip = 0;
+    right.slice().reverse().forEach(add); side.slice().reverse().forEach(add); left.forEach(add);
+    const curve = new CatmullRomCurve3(pts, true, "centripetal");
+    // Glieder: drei kurze, ein langes; abwechselnd flach und hochkant
+    const LEN = curve.getLength(), SHORT = 0.0023, LONG = 0.006, W = 0.0024;
+    const links = []; for (let s = 0, i = 0; s < LEN - 0.002; i++) { const pitch = i % 4 === 3 ? LONG : SHORT; links.push({ s: s + pitch / 2, len: pitch + 0.0011, flat: i % 2 === 0 }); s += pitch; }
+    const ring = new TorusGeometry(1, 0.2, 4, 10);
+    const chain = new InstancedMesh(ring, silver, links.length); chain.frustumCulled = false;
+    const m = new Matrix4(), t = V(), n = V(), w = V(), P = V();
+    links.forEach((l, i) => {
+      const u = l.s / LEN; curve.getPointAt(u, P); curve.getTangentAt(u, t);
+      n.copy(nrm[Math.round(u * pts.length) % pts.length]); w.crossVectors(t, n).normalize(); n.crossVectors(w, t).normalize();
+      const a = l.flat ? w : n, c = l.flat ? n.clone().negate() : w; // rechtshändig, sonst wären Glieder innen nach außen gedreht
+      m.makeBasis(t.clone().multiplyScalar(l.len / 2), a.clone().multiplyScalar(W / 2), c.clone().multiplyScalar(W / 2)).setPosition(P);
+      chain.setMatrixAt(i, m);
+    });
+    // Medaille: oval, mit Rand und Öse, hängt an der Spitze und liegt auf dem Shirt
+    const tipP = pts[tip], tipN = nrm[tip];
+    const down = DOWN.clone().addScaledVector(tipN, -DOWN.dot(tipN)).normalize(), across = V().crossVectors(tipN, down).normalize();
+    const medal = new Group();
+    const disc = new Mesh(new CylinderGeometry(1, 1, 1, 24), medalMat); disc.scale.set(0.0052, 0.0012, 0.0068); disc.rotation.x = Math.PI / 2; medal.add(disc);
+    const rim = new Mesh(new TorusGeometry(1, 0.09, 4, 24), silver); rim.scale.set(0.0052, 0.0068, 0.012); medal.add(rim);
+    const bail = new Mesh(new TorusGeometry(0.0016, 0.0004, 4, 10), silver); bail.position.y = 0.0082; bail.rotation.y = Math.PI / 2; medal.add(bail);
+    m.makeBasis(across, down.clone().negate(), tipN).setPosition(tipP.clone().addScaledVector(down, 0.0098).addScaledVector(tipN, 0.0012));
+    medal.applyMatrix4(m);
+    shellGeo.dispose(); shell.material.dispose();
+    const group = new Group(); group.add(chain, medal); scene.add(group); group.updateMatrixWorld(true);
+    b.Spine2.attach(group);
+  };
   const mountHead = () => {
     if (!dj || !headObj || !headTexReady || headFailed || dj.headOn) return;
     const { b, root, rest } = dj;
@@ -374,6 +466,7 @@ export function initBooth(section, opts = {}) {
     scene.add(holder); holder.updateMatrixWorld(true);
     b.Spine2.attach(holder); // sitzt auf dem Oberkörper; Blickrichtung kommt unten aus animateDJ
     dj.holder = holder; dj.headOn = true;
+    addChain(); // noch in der Ruhepose: Kette auf das Shirt legen
     root.visible = true; // erst jetzt zeigen: nie ohne Kopf
   };
   loader.load(asset("models/head.glb"), (g) => {
@@ -403,7 +496,8 @@ export function initBooth(section, opts = {}) {
     // Achsen der Figur je Knochen ins lokale System der Ruhepose umrechnen (für rotChar)
     const LEFT = V().crossVectors(UP, fr.fwd).normalize(), axL = new Map(), axU = new Map();
     root.traverse((o) => { if (o.isBone) { const qi = o.getWorldQuaternion(Q()).invert(); axL.set(o, LEFT.clone().applyQuaternion(qi)); axU.set(o, UP.clone().applyQuaternion(qi)); } });
-    dj = { root, b, rest, neg, pos, axL, axU, lT: JOG.L.clone(), rT: new Vector3(0.05, 1.04, -0.08), headOn: false, holder: null };
+    let body = null; root.traverse((o) => { if (o.isSkinnedMesh) body = o; });
+    dj = { root, b, body, rest, neg, pos, axL, axU, lT: JOG.L.clone(), rT: new Vector3(0.05, 1.04, -0.08), headOn: false, holder: null };
     mountHead(); // setzt JOMAs Kopf auf, sobald Kopfmodell und Textur geladen sind
     if (RM) start();
   }, undefined, () => {});
