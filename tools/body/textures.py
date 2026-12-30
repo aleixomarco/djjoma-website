@@ -74,16 +74,31 @@ outg = np.clip(outg, 0, 255)
 blend = cv2.GaussianBlur(outg, (0, 0), 0.8)
 edge = cv2.morphologyEx((tee | jeans | skin).astype(np.uint8), cv2.MORPH_GRADIENT, np.ones((3, 3), np.uint8)).astype(bool)
 outg[edge] = blend[edge]
-Image.fromarray(outg.round().astype(np.uint8), "L").save(out / "body-color.png")
+# Zwischenräume zwischen den UV-Teilstücken mit der Randfarbe auffüllen, sonst bluten beim Verkleinern (Mipmaps)
+# Schwarz bzw. ungültige Normalen in die Nähte (helle oder dunkle Linien an Ellbogen und Schultern)
+island = col.sum(axis=2) > 12
+def pad(img):
+    img = img.astype(np.float32); m = island.copy()
+    if img.ndim == 2: img = img[..., None]
+    for _ in range(24):
+        grow = cv2.dilate(m.astype(np.uint8), np.ones((3, 3), np.uint8)).astype(bool) & ~m
+        if not grow.any(): break
+        acc = cv2.blur(img * m[..., None], (3, 3)).reshape(img.shape); cnt = cv2.blur(m.astype(np.float32), (3, 3))[..., None]
+        img[grow] = (acc / np.maximum(cnt, 1e-6))[grow]; m |= grow
+    return img.squeeze()
+outg = pad(outg)
+Image.fromarray(np.clip(outg, 0, 255).round().astype(np.uint8), "L").save(out / "body-color.png")
 
 # --- Normalen unverändert, Rauheit aus Glanz ---
-Image.open(src / "m017_body_normal.tga").convert("RGB").save(out / "body-normal.png")
+nmap = pad(np.asarray(Image.open(src / "m017_body_normal.tga").convert("RGB")))
+Image.fromarray(np.clip(nmap, 0, 255).round().astype(np.uint8), "RGB").save(out / "body-normal.png")
 spec = np.asarray(Image.open(src / "m017_body_specular.tga").convert("L")).astype(np.float32) / 255
 spec = cv2.GaussianBlur(spec, (0, 0), 1.5)
 rough = np.clip(0.93 - spec * 2.2, 0.5, 0.95)
-rough[skin] = np.minimum(rough[skin], 0.62)
+rough[skin] = np.clip(rough[skin], 0.66, 0.74)  # Haut: weicher Glanz, nicht wie Plastik
 rough[tee] = np.maximum(rough[tee], 0.92)     # Baumwolle glänzt nicht
 rough[jeans] = np.maximum(rough[jeans], 0.85)
+rough = pad(rough * 255) / 255
 orm = np.stack([np.full_like(rough, 255), rough * 255, np.zeros_like(rough)], axis=2).round().astype(np.uint8)
 Image.fromarray(orm, "RGB").resize((1024, 1024), Image.LANCZOS).save(out / "body-orm.png")
 print("tee px", tee.sum(), "jeans px", jeans.sum(), "skin px", skin.sum(), "print px", pmask.sum(), "tattoo px", int(tmask.sum()))

@@ -20,7 +20,7 @@ import {
   MeshStandardMaterial, MeshBasicMaterial, PointsMaterial, CanvasTexture, AmbientLight, HemisphereLight,
   PointLight, SpotLight, AdditiveBlending, DoubleSide, SRGBColorSpace, ACESFilmicToneMapping, RepeatWrapping,
   Vector2, Vector3, Quaternion, Euler, MathUtils, WebGLRenderTarget, HalfFloatType, TextureLoader, Box3,
-  Raycaster, CatmullRomCurve3, Matrix4,
+  Raycaster, CatmullRomCurve3, Matrix4, SkinnedMesh,
 } from "three";
 import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer.js";
 import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
@@ -46,7 +46,9 @@ const SHOTS = [
   { p: [1.3, 1.38, 1.6], t: [-0.35, 1.32, -0.45] },
   { p: [0, 3.3, 12.8], t: [0, 2.2, -0.6] },
 ];
-const DJ_Z = -0.62;
+const DJ_Z = -0.56;
+// Decks und Mixer stehen auf der DJ-Seite des Pults (wie im Club), so erreicht der DJ sie mit gebeugten Armen
+const EQ_Z = -0.12, DECK_X = 0.37;
 
 // Nachgeladene Dateien unter ihrem Namen mit Prüfsumme (beim Bauen eingesetzt, siehe scripts/build.mjs)
 const ASSET_FILE_MAP = typeof ASSET_FILES !== "undefined" ? ASSET_FILES : {};
@@ -134,14 +136,14 @@ export function initBooth(section, opts = {}) {
   const jogs = [], pitchKnobs = [], screens = [], plays = [];
   const JOG = {};
   const makeDeck = (x, side) => {
-    const d = new Group(); d.position.set(x, 0, 0); rig.add(d);
+    const d = new Group(); d.position.set(x, 0, EQ_Z); rig.add(d);
     d.add(at(new Mesh(new BoxGeometry(0.36, 0.05, 0.46), mTop), 0, 0.975, 0));
     const jog = new Group(); jog.position.set(0, 1.003, 0.015); d.add(jog);
     jog.add(new Mesh(new CylinderGeometry(0.112, 0.115, 0.012, 48), mMetal));
     const plat = new Mesh(new CylinderGeometry(0.1, 0.1, 0.016, 48), [mBlack, new MeshBasicMaterial({ map: labelTex }), mBlack]);
     plat.position.y = 0.004; jog.add(plat); jogs.push(plat);
     const ring = new Mesh(new TorusGeometry(0.108, 0.003, 6, 64), accent(1.8)); ring.rotation.x = Math.PI / 2; ring.position.y = 0.008; jog.add(ring);
-    JOG[side] = new Vector3(x, 1.03, 0.015);
+    JOG[side] = new Vector3(x, 1.03, 0.015 + EQ_Z);
     // Display (zum DJ geneigt), Play/Cue, Pitch
     const scr = new Group(); scr.position.set(0, 1.03, 0.175); scr.rotation.x = 0.9; d.add(scr);
     scr.add(new Mesh(new BoxGeometry(0.26, 0.12, 0.012), mBody));
@@ -152,10 +154,10 @@ export function initBooth(section, opts = {}) {
     const pk = at(new Mesh(new BoxGeometry(0.03, 0.012, 0.02), mKnob), 0.15, 1.008, -0.01); d.add(pk); pitchKnobs.push(pk);
     for (let i = 0; i < 8; i++) d.add(at(new Mesh(new BoxGeometry(0.028, 0.006, 0.022), accent(0.9)), -0.105 + i * 0.03, 1.002, 0.135));
   };
-  makeDeck(-0.5, "L"); makeDeck(0.5, "R");
+  makeDeck(-DECK_X, "L"); makeDeck(DECK_X, "R");
 
   // Mixer
-  const mixer = new Group(); rig.add(mixer);
+  const mixer = new Group(); mixer.position.z = EQ_Z; rig.add(mixer);
   mixer.add(at(new Mesh(new BoxGeometry(0.34, 0.06, 0.46), mTop), 0, 0.98, 0));
   const chX = [-0.105, -0.035, 0.035, 0.105], knobs = [], faders = [];
   const knobGeo = new CylinderGeometry(0.011, 0.013, 0.014, 16);
@@ -302,6 +304,23 @@ export function initBooth(section, opts = {}) {
   };
   // Knochen um eine Achse der Figur drehen (links = Querachse zum Beugen, oben = Hochachse zum Drehen). Die Achse ist
   // pro Knochen aus der Ruhepose ins lokale System umgerechnet, so ist egal, wie das Modell seine Knochen ausrichtet.
+  const DOWN3 = new Vector3(0, -1, 0);
+  const pronate = (fore, hand, palmLocal, want) => {
+    fore.getWorldPosition(tA); hand.getWorldPosition(tB);
+    const axis = tC.subVectors(tB, tA).normalize();
+    hand.getWorldQuaternion(qb); tD.copy(palmLocal).applyQuaternion(qb);
+    tD.addScaledVector(axis, -tD.dot(axis)); tN.copy(want).addScaledVector(axis, -want.dot(axis));
+    if (tD.lengthSq() < 1e-6 || tN.lengthSq() < 1e-6) return;
+    tD.normalize(); tN.normalize();
+    const ang = MathUtils.clamp(Math.atan2(tE.crossVectors(tD, tN).dot(axis), tD.dot(tN)), -1.6, 1.6);
+    // wie beim echten Arm verteilt: gut die Hälfte im Unterarm, der Rest am Handgelenk (sonst knickt die Haut am Ellbogen)
+    [[fore, 0.55], [hand, 0.45]].forEach(([bone, f]) => {
+      qa.setFromAxisAngle(axis, ang * f);
+      bone.getWorldQuaternion(qb); qa.multiply(qb);
+      bone.parent.getWorldQuaternion(qc).invert();
+      bone.quaternion.copy(qc.multiply(qa)); bone.updateMatrixWorld(true);
+    });
+  };
   const rotChar = (bone, axes, angle) => { const a = bone && axes.get(bone); if (a) { qa.setFromAxisAngle(a, angle); bone.quaternion.multiply(qa); } };
   const UP = new Vector3(0, 1, 0);
   const frame3 = (b) => {
@@ -381,17 +400,17 @@ export function initBooth(section, opts = {}) {
     // Halsansatz): Strahlen gegen das bewegliche Modell rechneten sonst bei jedem Dreieck das Skelett neu
     const vn = body.geometry.attributes.position.count, wp = new Float32Array(vn * 3), tv = V();
     for (let i = 0; i < vn; i++) body.getVertexPosition(i, tv).applyMatrix4(body.matrixWorld).toArray(wp, i * 3);
-    const ix = body.geometry.index.array, near = [];
+    const ix = body.geometry.index.array, near = [], nearIdx = [];
     for (let i = 0; i < ix.length; i += 3) {
       if (tv.fromArray(wp, ix[i] * 3).distanceTo(C) > 0.3) continue;
-      for (let k = 0; k < 3; k++) near.push(wp[ix[i + k] * 3], wp[ix[i + k] * 3 + 1], wp[ix[i + k] * 3 + 2]);
+      for (let k = 0; k < 3; k++) { near.push(wp[ix[i + k] * 3], wp[ix[i + k] * 3 + 1], wp[ix[i + k] * 3 + 2]); nearIdx.push(ix[i + k]); }
     }
     const shellGeo = new BufferGeometry(); shellGeo.setAttribute("position", new BufferAttribute(new Float32Array(near), 3));
     const shell = new Mesh(shellGeo, new MeshBasicMaterial()); // nur Außenseiten: Strahlen durch den Halsausschnitt treffen nichts
     const ray = new Raycaster();
     const hit = (from, dir) => {
       ray.set(from, dir); const h = ray.intersectObject(shell, false)[0];
-      return h ? { p: h.point, n: h.face.normal.clone() } : null;
+      return h ? { p: h.point.clone(), n: h.face.normal.clone(), f: h.face, bc: h.barycoord.clone() } : null;
     };
     // Halsausschnitt vorn: höchster Punkt der Mittellinie, an dem ein Strahl von vorn die Brust trifft
     let neckY = -0.03;
@@ -425,34 +444,90 @@ export function initBooth(section, opts = {}) {
     if (side.length < 3 || !tipHit) { shellGeo.dispose(); return; } // Körper passt nicht (anderes Modell): lieber ohne Kette
     const left = front(side[0]), right = front(side[side.length - 1]);
     // Reihenfolge: Spitze, rechts hoch, hinten herum, links wieder runter zur Spitze
-    add(tipHit); const tip = 0;
+    add(tipHit);
     right.slice().reverse().forEach(add); side.slice().reverse().forEach(add); left.forEach(add);
     const curve = new CatmullRomCurve3(pts, true, "centripetal");
-    // Glieder: drei kurze, ein langes; abwechselnd flach und hochkant
-    const LEN = curve.getLength(), SHORT = 0.0023, LONG = 0.006, W = 0.0024;
-    const links = []; for (let s = 0, i = 0; s < LEN - 0.002; i++) { const pitch = i % 4 === 3 ? LONG : SHORT; links.push({ s: s + pitch / 2, len: pitch + 0.0011, flat: i % 2 === 0 }); s += pitch; }
-    const ring = new TorusGeometry(1, 0.2, 4, 10);
-    const chain = new InstancedMesh(ring, silver, links.length); chain.frustumCulled = false;
-    const m = new Matrix4(), t = V(), n = V(), w = V(), P = V();
-    links.forEach((l, i) => {
-      const u = l.s / LEN; curve.getPointAt(u, P); curve.getTangentAt(u, t);
-      n.copy(nrm[Math.round(u * pts.length) % pts.length]); w.crossVectors(t, n).normalize(); n.crossVectors(w, t).normalize();
-      const a = l.flat ? w : n, c = l.flat ? n.clone().negate() : w; // rechtshändig, sonst wären Glieder innen nach außen gedreht
-      m.makeBasis(t.clone().multiplyScalar(l.len / 2), a.clone().multiplyScalar(W / 2), c.clone().multiplyScalar(W / 2)).setPosition(P);
-      chain.setMatrixAt(i, m);
+    // Hautgewichte des Shirts an einem Treffpunkt (aus den drei Ecken des Dreiecks gemischt): die Kette bewegt sich
+    // damit genau wie der Stoff darunter, auch an Kragen und Schultern
+    const SI = body.geometry.attributes.skinIndex, SW = body.geometry.attributes.skinWeight;
+    const weights = (h) => {
+      const acc = new Map();
+      [h.f.a, h.f.b, h.f.c].forEach((vi, k) => { const v = nearIdx[vi], bw = h.bc.getComponent(k); for (let j = 0; j < 4; j++) { const wgt = SW.getComponent(v, j) * bw; if (wgt > 0) acc.set(SI.getComponent(v, j), (acc.get(SI.getComponent(v, j)) || 0) + wgt); } });
+      const top = [...acc].sort((x, y) => y[1] - x[1]).slice(0, 4), sum = top.reduce((q, e) => q + e[1], 0);
+      while (top.length < 4) top.push([0, 0]);
+      return top.map(([i, wgt]) => [i, wgt / sum]);
+    };
+    // Glieder: drei kurze, ein langes, flach auf dem Stoff wie bei einer echten Figarokette. Jedes Glied wird auf die
+    // Oberfläche gelegt (Strahl zur Oberfläche hin), nichts schwebt.
+    const LEN = curve.getLength(), SHORT = 0.0023, LONG = 0.0058, W = 0.0022, LIFT = W * 0.3 + 0.0008;
+    const links = []; for (let s0 = 0, i = 0; s0 < LEN - 0.002; i++) { const pitch = i % 4 === 3 ? LONG : SHORT; links.push({ s: s0 + pitch / 2, len: pitch + 0.0012 }); s0 += pitch; }
+    let last = null;
+    links.forEach((l) => {
+      const u = l.s / LEN, P0 = curve.getPointAt(u), n0 = nrm[Math.round(u * pts.length) % pts.length];
+      const h = hit(P0.clone().addScaledVector(n0, 0.03), n0.clone().negate());
+      const ok = h && h.p.distanceTo(P0) < 0.04;
+      l.n = ok ? h.n : n0.clone(); l.p = ok ? h.p.clone().addScaledVector(h.n, LIFT) : P0; l.w = ok ? weights(h) : last; last = l.w || last;
     });
-    // Medaille: oval, mit Rand und Öse, hängt an der Spitze und liegt auf dem Shirt
-    const tipP = pts[tip], tipN = nrm[tip];
-    const down = DOWN.clone().addScaledVector(tipN, -DOWN.dot(tipN)).normalize(), across = V().crossVectors(tipN, down).normalize();
-    const medal = new Group();
-    const disc = new Mesh(new CylinderGeometry(1, 1, 1, 24), medalMat); disc.scale.set(0.0052, 0.0012, 0.0068); disc.rotation.x = Math.PI / 2; medal.add(disc);
-    const rim = new Mesh(new TorusGeometry(1, 0.09, 4, 24), silver); rim.scale.set(0.0052, 0.0068, 0.012); medal.add(rim);
-    const bail = new Mesh(new TorusGeometry(0.0016, 0.0004, 4, 10), silver); bail.position.y = 0.0082; bail.rotation.y = Math.PI / 2; medal.add(bail);
-    m.makeBasis(across, down.clone().negate(), tipN).setPosition(tipP.clone().addScaledVector(down, 0.0098).addScaledVector(tipN, 0.0012));
-    medal.applyMatrix4(m);
+    for (let i = 0; i < links.length; i++) if (!links[i].w) links[i].w = links.find((l) => l.w).w;
+    // leicht glätten (Strahltreffer springen an Dreieckskanten), dann Richtung aus den Nachbarn
+    for (let pass = 0; pass < 4; pass++) {
+      const sm = links.map((l, i) => { const a = links[(i - 1 + links.length) % links.length], c = links[(i + 1) % links.length]; return l.p.clone().multiplyScalar(2).add(a.p).add(c.p).multiplyScalar(0.25); });
+      links.forEach((l, i) => { l.p = sm[i]; });
+    }
+    // alles in eine Geometrie mit Hautgewichten; Medaille als zweite Materialgruppe
+    const posA = [], norA = [], idxA = [], siA = [], swA = [], m = new Matrix4(), nm = new Matrix4(), tq = V(), w = V(), n = V();
+    const put = (geo, mat, wts) => {
+      const base = posA.length / 3, gp = geo.attributes.position, gn = geo.attributes.normal;
+      for (let i = 0; i < gp.count; i++) {
+        tq.fromBufferAttribute(gp, i).applyMatrix4(mat); posA.push(tq.x, tq.y, tq.z);
+        tq.fromBufferAttribute(gn, i).applyMatrix4(nm.extractRotation(mat)).normalize(); norA.push(tq.x, tq.y, tq.z);
+        wts.forEach(([bi, wgt]) => { siA.push(bi); swA.push(wgt); });
+      }
+      const gi = geo.index.array; for (let i = 0; i < gi.length; i++) idxA.push(base + gi[i]);
+    };
+    const ring = new TorusGeometry(1, 0.22, 5, 12);
+    links.forEach((l, i) => {
+      const a = links[(i - 1 + links.length) % links.length].p, c = links[(i + 1) % links.length].p;
+      const t = V().subVectors(c, a).normalize();
+      n.copy(l.n).addScaledVector(t, -l.n.dot(t)).normalize(); w.crossVectors(n, t).normalize();
+      m.makeBasis(t.clone().multiplyScalar(l.len / 2), w.clone().multiplyScalar(W / 2), n.clone().multiplyScalar(W * 0.3)).setPosition(l.p);
+      put(ring, m, l.w);
+    });
+    const chainEnd = idxA.length;
+    // Medaille: oval, mit Rand und Öse, hängt an der Spitze und liegt flach auf dem Shirt
+    const tipL = links.reduce((q, l) => (UP.dot(l.p) < UP.dot(q.p) ? l : q), links[0]);
+    const tipN = tipL.n, down = DOWN.clone().addScaledVector(tipN, -DOWN.dot(tipN)).normalize(), across = V().crossVectors(tipN, down).normalize();
+    const mh = hit(tipL.p.clone().addScaledVector(down, 0.01).addScaledVector(tipN, 0.03), tipN.clone().negate());
+    const mw = mh ? weights(mh) : tipL.w, mn = mh ? mh.n : tipN;
+    const center = (mh ? mh.p : tipL.p.clone().addScaledVector(down, 0.01)).clone().addScaledVector(mn, 0.0014);
+    const frame = new Matrix4().makeBasis(across, down.clone().negate(), mn).setPosition(center);
+    const disc = new CylinderGeometry(1, 1, 1, 24); disc.rotateX(Math.PI / 2); disc.scale(0.0052, 0.0068, 0.0012);
+    const rim = new TorusGeometry(1, 0.09, 4, 24); rim.scale(0.0052, 0.0068, 0.012);
+    const bail = new TorusGeometry(0.0016, 0.0004, 4, 10); bail.rotateY(Math.PI / 2); bail.translate(0, 0.0082, 0);
+    const discStart = idxA.length; put(disc, frame, mw); const discEnd = idxA.length; put(rim, frame, mw); put(bail, frame, mw);
+    [ring, disc, rim, bail].forEach((g) => g.dispose());
+    // in den Raum vor dem Skinning umrechnen: je Glied dieselbe Mischung der Knochen, also eine feste Matrix pro Ecke
+    const skel = body.skeleton, BM = body.bindMatrix, BMI = body.bindMatrixInverse, MW = body.matrixWorld;
+    const blend = new Matrix4(), tmpM = new Matrix4(), inv = new Matrix4();
+    for (let v = 0; v < posA.length / 3; v++) {
+      blend.set(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+      for (let j = 0; j < 4; j++) { const wgt = swA[v * 4 + j]; if (!wgt) continue; tmpM.multiplyMatrices(skel.bones[siA[v * 4 + j]].matrixWorld, skel.boneInverses[siA[v * 4 + j]]); for (let e = 0; e < 16; e++) blend.elements[e] += tmpM.elements[e] * wgt; }
+      inv.multiplyMatrices(MW, BMI).multiply(blend).multiply(BM).invert();
+      tq.fromArray(posA, v * 3).applyMatrix4(inv).toArray(posA, v * 3);
+      tq.fromArray(norA, v * 3).transformDirection(inv).toArray(norA, v * 3);
+    }
+    const geo = new BufferGeometry();
+    geo.setAttribute("position", new BufferAttribute(new Float32Array(posA), 3));
+    geo.setAttribute("normal", new BufferAttribute(new Float32Array(norA), 3));
+    geo.setAttribute("skinIndex", new BufferAttribute(new Uint16Array(siA), 4));
+    geo.setAttribute("skinWeight", new BufferAttribute(new Float32Array(swA), 4));
+    geo.setIndex(idxA);
+    geo.addGroup(0, chainEnd, 0); geo.addGroup(chainEnd, discStart - chainEnd, 0); geo.addGroup(discStart, discEnd - discStart, 1); geo.addGroup(discEnd, idxA.length - discEnd, 0);
     shellGeo.dispose(); shell.material.dispose();
-    const group = new Group(); group.add(chain, medal); scene.add(group); group.updateMatrixWorld(true);
-    b.Spine2.attach(group);
+    const chain = new SkinnedMesh(geo, [silver, medalMat]); chain.frustumCulled = false;
+    chain.position.copy(body.position); chain.quaternion.copy(body.quaternion); chain.scale.copy(body.scale);
+    body.parent.add(chain); chain.updateMatrixWorld(true);
+    chain.bind(skel, BM.clone());
   };
   const mountHead = () => {
     if (!dj || !headObj || !headTexReady || headFailed || dj.headOn) return;
@@ -497,7 +572,10 @@ export function initBooth(section, opts = {}) {
     const LEFT = V().crossVectors(UP, fr.fwd).normalize(), axL = new Map(), axU = new Map();
     root.traverse((o) => { if (o.isBone) { const qi = o.getWorldQuaternion(Q()).invert(); axL.set(o, LEFT.clone().applyQuaternion(qi)); axU.set(o, UP.clone().applyQuaternion(qi)); } });
     let body = null; root.traverse((o) => { if (o.isSkinnedMesh) body = o; });
-    dj = { root, b, body, rest, neg, pos, axL, axU, lT: JOG.L.clone(), rT: new Vector3(0.05, 1.04, -0.08), headOn: false, holder: null };
+    // Handfläche je Hand im lokalen System: in der Ruhepose (A-Pose) zeigen die Handflächen zum Körper
+    const palm = {};
+    ["Left", "Right"].forEach((sd) => { palm[sd] = LEFT.clone().multiplyScalar(sd === "Left" ? -1 : 1).applyQuaternion(b[sd + "Hand"].getWorldQuaternion(Q()).invert()); });
+    dj = { root, b, body, rest, neg, pos, axL, axU, palm, lT: JOG.L.clone(), rT: new Vector3(0.05, 1.04, -0.08), headOn: false, holder: null };
     mountHead(); // setzt JOMAs Kopf auf, sobald Kopfmodell und Textur geladen sind
     if (RM) start();
   }, undefined, () => {});
@@ -615,20 +693,22 @@ export function initBooth(section, opts = {}) {
     rotChar(b.Hips, axU, RM ? 0 : Math.sin(t * 0.9) * 0.04);
     rotChar(b.LeftUpLeg, axL, -0.12 - bounce * 0.22); rotChar(b.LeftLeg, axL, 0.22 + bounce * 0.42);
     rotChar(b.RightUpLeg, axL, -0.12 - bounce * 0.22); rotChar(b.RightLeg, axL, 0.22 + bounce * 0.42);
-    rotChar(b.Spine, axL, 0.16 + bounce * 0.05); rotChar(b.Spine1, axL, 0.08);
+    rotChar(b.Spine, axL, 0.2 + bounce * 0.05); rotChar(b.Spine1, axL, 0.12);
     rotChar(b.Spine2, axU, RM ? 0 : Math.sin(t * 0.45) * 0.06);
     dj.root.updateMatrixWorld(true);
     // Was die Hände gerade machen (8-Takt-Zyklus): scratchen + Fader, Hand hoch, Mixer + rechtes Deck
     const cyc = Math.floor(beatT) % 8;
+    // Ziel ist das Handgelenk: es liegt etwas höher und näher am DJ als die Stelle, die die Finger berühren
+    // (Finger auf dem vorderen Rand des Jogwheels bzw. auf Fadern und Reglern)
     if (RM || cyc < 4) {
-      lp.copy(JOG.L).add(tA.set(Math.cos(t * 7) * 0.035, 0.012, Math.sin(t * 7) * 0.025));
-      rp.set(0.035 + Math.sin(t * 1.3) * 0.04, 1.035, -0.1 + Math.sin(t * 2.1) * 0.04);
+      lp.copy(JOG.L).add(tA.set(Math.cos(t * 7) * 0.03, 0.045, -0.085 + Math.sin(t * 7) * 0.02));
+      rp.set(0.035 + Math.sin(t * 1.3) * 0.04, 1.07, EQ_Z - 0.17 + Math.sin(t * 2.1) * 0.03);
     } else if (cyc < 6) {
-      lp.copy(JOG.L).add(tA.set(0, 0.012, 0));
+      lp.copy(JOG.L).add(tA.set(0, 0.045, -0.085));
       rp.set(0.38, 2.05 + Math.sin(t * 6) * 0.06, DJ_Z + 0.25);
     } else {
-      lp.set(-0.1 + Math.sin(t * 1.7) * 0.02, 1.035, 0.12);
-      rp.copy(JOG.R).add(tA.set(Math.sin(t * 5) * 0.03, 0.012, Math.cos(t * 5) * 0.03));
+      lp.set(-0.1 + Math.sin(t * 1.7) * 0.02, 1.07, EQ_Z + 0.03);
+      rp.copy(JOG.R).add(tA.set(Math.sin(t * 5) * 0.03, 0.045, -0.085 + Math.cos(t * 5) * 0.02));
     }
     const k = RM ? 1 : Math.min(1, dt * 6 || 1);
     dj.lT.lerp(lp, k); dj.rT.lerp(rp, k);
@@ -636,6 +716,13 @@ export function initBooth(section, opts = {}) {
     const shN = N === "Left" ? fr.L : fr.R, shP = N === "Left" ? fr.R : fr.L, outN = N === "Left" ? fr.outL : fr.outR, outP = N === "Left" ? fr.outR : fr.outL;
     solveArm(b[N + "Arm"], b[N + "ForeArm"], b[N + "Hand"], dj.lT, poleFor(shN, outN, fr.fwd));
     solveArm(b[P + "Arm"], b[P + "ForeArm"], b[P + "Hand"], dj.rT, poleFor(shP, outP, fr.fwd));
+    // Unterarm um die eigene Achse drehen (wie beim echten Arm), bis die Handfläche aufs Pult zeigt; die erhobene Hand
+    // zeigt zum Publikum. Das Handgelenk bleibt dabei an seinem Platz.
+    const up = cyc >= 4 && cyc < 6 && !RM;
+    // Handflächen nach unten, leicht zur Körpermitte geneigt (Daumen etwas oben), wie DJs die Hände auflegen
+    const inward = (sd) => V().crossVectors(UP, fr.fwd).normalize().multiplyScalar(sd === "Left" ? -0.45 : 0.45).add(DOWN3).normalize();
+    pronate(b[N + "ForeArm"], b[N + "Hand"], dj.palm[N], inward(N));
+    pronate(b[P + "ForeArm"], b[P + "Hand"], dj.palm[P], up ? fr.fwd : inward(P));
     // Blick zum Zuschauer: der Kopf dreht sich zur Kamera, so ist das Gesicht fast von vorn zu sehen wie auf dem Foto.
     // Zu 85 % (ein Hauch 3D bleibt), nickt dabei im Takt. Gerechnet in der Welt, dann ins System des Oberkörpers (Spine2).
     if (dj.holder) {
