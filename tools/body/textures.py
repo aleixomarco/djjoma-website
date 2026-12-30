@@ -86,8 +86,12 @@ def pad(img):
         acc = cv2.blur(img * m[..., None], (3, 3)).reshape(img.shape); cnt = cv2.blur(m.astype(np.float32), (3, 3))[..., None]
         img[grow] = (acc / np.maximum(cnt, 1e-6))[grow]; m |= grow
     return img.squeeze()
-outg = pad(outg)
-Image.fromarray(np.clip(outg, 0, 255).round().astype(np.uint8), "L").save(out / "body-color.png")
+# Haut warm getönt (gleicher Ton wie der Foto-Kopf in der Szene, SKIN_TINT in src/booth.src.js), Stoff bleibt neutral
+SKIN_TINT = np.array([1.3, 1.0, 0.74], np.float32)
+skinF = cv2.GaussianBlur(skin.astype(np.float32), (0, 0), 1.5)[..., None]
+rgb = outg[..., None] * (1 + skinF * (SKIN_TINT - 1))
+rgb = pad(rgb)
+Image.fromarray(np.clip(rgb, 0, 255).round().astype(np.uint8), "RGB").save(out / "body-color.png")
 
 # --- Normalen unverändert, Rauheit aus Glanz ---
 nmap = pad(np.asarray(Image.open(src / "m017_body_normal.tga").convert("RGB")))

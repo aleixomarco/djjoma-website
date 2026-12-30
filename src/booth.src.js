@@ -351,7 +351,10 @@ export function initBooth(section, opts = {}) {
   // Das Foto ist schon ausgeleuchtet: zum großen Teil als Eigenleuchten zeigen (sieht aus wie das Foto),
   // nur zum Teil vom Bühnenlicht beleuchten (sonst doppelte Schatten unter Stirn und Augen)
   const HEAD_GLOW = 0.62;
-  const headMat = new MeshStandardMaterial({ map: headTex, color: new Color(0.28, 0.28, 0.28), vertexColors: true, roughness: 1, metalness: 0, emissive: new Color(1, 1, 1), emissiveMap: headTex, emissiveIntensity: HEAD_GLOW });
+  // Das Foto ist schwarz-weiß: ein warmer Hautton (wie am Körper, tools/body/textures.py) macht Gesicht und Arme
+  // gleich warm statt grau. Haar und Bart bleiben dunkel, weil der Ton nur die Helligkeit des Fotos einfärbt.
+  const SKIN_TINT = new Color(1.3, 1.0, 0.74), HEAD_TINT = new Color(1.5, 1.0, 0.55); // Kopf leuchtet zum Teil selbst: etwas kräftiger, damit Gesicht und Arme gleich warm wirken
+  const headMat = new MeshStandardMaterial({ map: headTex, color: HEAD_TINT.clone().multiplyScalar(0.28), vertexColors: true, roughness: 1, metalness: 0, emissive: HEAD_TINT.clone(), emissiveMap: headTex, emissiveIntensity: HEAD_GLOW });
   // Das Bühnenlicht wirkt auf Kopf und Körper nur als Helligkeit, nicht als Farbe: JOMA bleibt schwarz-weiß wie auf
   // dem Presskit-Foto (sonst färbt das farbige Licht hinter dem DJ Haar, Nase und Arme grün, gelb oder orange).
   // Der Kopf (Foto) bekommt keinen Glanz. Der Körper behält ihn als graues Licht auf der Haut; auf Stoff (sehr rau) nur
@@ -360,8 +363,10 @@ export function initBooth(section, opts = {}) {
     "#include <lights_fragment_end>",
     "  {",
     "    const vec3 LW = vec3( 0.2126, 0.7152, 0.0722 );",
-    "    reflectedLight.directDiffuse = vec3( dot( reflectedLight.directDiffuse, LW ) );",
-    "    reflectedLight.indirectDiffuse = vec3( dot( reflectedLight.indirectDiffuse, LW ) );",
+    // nur das Licht grau machen, die Eigenfarbe (warme Haut) bleiben lassen: Helligkeit × Farbton der Oberfläche
+    "    vec3 tone = diffuseColor.rgb / max( dot( diffuseColor.rgb, LW ), 1e-4 );",
+    "    reflectedLight.directDiffuse = vec3( dot( reflectedLight.directDiffuse, LW ) ) * tone;",
+    "    reflectedLight.indirectDiffuse = vec3( dot( reflectedLight.indirectDiffuse, LW ) ) * tone;",
     shine ? "    float sheen = 1.0 - 0.8 * smoothstep( 0.8, 0.92, roughnessFactor );" : "    float sheen = 0.0;",
     "    reflectedLight.directSpecular = vec3( dot( reflectedLight.directSpecular, LW ) ) * sheen;",
     "    reflectedLight.indirectSpecular = vec3( dot( reflectedLight.indirectSpecular, LW ) ) * sheen;",
